@@ -123,3 +123,23 @@ def test_data_survives_restart_and_checkpoint(path):
         assert db.stats()["recovered_frames"] == 0
         assert db.rows("SELECT id FROM t WHERE v = 'row 1234'") == [[1234]]
         assert len(db.check()) == 3
+
+
+def test_kill_minus_nine_loses_only_the_open_transaction(path):
+    db = Engine(path)
+    db.execute("CREATE TABLE t (id INTEGER PRIMARY KEY, v INTEGER)")
+    db.execute("INSERT INTO t VALUES (1, 1)")
+    db.execute("BEGIN")
+    db.execute("INSERT INTO t VALUES (2, 2)")
+    db.kill()
+    with Engine(path) as db:
+        assert db.rows("SELECT * FROM t") == [[1, 1]]
+
+
+def test_a_tiny_cache_gives_the_same_answers(path):
+    with Engine(path, cache_pages=16) as db:
+        db.execute("CREATE TABLE t (id INTEGER PRIMARY KEY, v INTEGER, pad TEXT)")
+        for start in range(0, 6000, 1000):
+            db.execute("INSERT INTO t VALUES " + ", ".join(f"({i}, {i % 7}, '{'p' * 80}')" for i in range(start, start + 1000)))
+        assert db.rows("SELECT v, COUNT(*) FROM t GROUP BY v ORDER BY v") == [[v, len(range(v, 6000, 7))] for v in range(7)]
+        assert db.stats()["cache_misses"] > 100
