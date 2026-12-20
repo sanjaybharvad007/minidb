@@ -1,0 +1,126 @@
+{
+ "correct": [
+  {
+   "schedule": "checkpoint every 12 transfers",
+   "runs": 1012,
+   "operations": 253,
+   "died": 1012,
+   "violations": 0,
+   "by_property": {},
+   "first": null
+  },
+  {
+   "schedule": "automatic checkpoint at 30 log frames",
+   "runs": 1084,
+   "operations": 271,
+   "died": 1084,
+   "violations": 0,
+   "by_property": {},
+   "first": null
+  },
+  {
+   "schedule": "no checkpoint",
+   "runs": 872,
+   "operations": 218,
+   "died": 872,
+   "violations": 0,
+   "by_property": {},
+   "first": null
+  }
+ ],
+ "two_crashes": {
+  "runs": 2000,
+  "violations": 0
+ },
+ "defects": [
+  {
+   "defect": "no-wal-sync",
+   "meaning": "commit returns before the log is synced",
+   "runs": 1012,
+   "operations": 253,
+   "died": 844,
+   "violations": 678,
+   "by_property": {
+    "durable": 629,
+    "consistent": 49
+   },
+   "first": {
+    "crash_at": 11,
+    "violation": "durable: no such table: ledger"
+   }
+  },
+  {
+   "defect": "no-db-sync",
+   "meaning": "a checkpoint empties the log before the database file is synced",
+   "runs": 1012,
+   "operations": 253,
+   "died": 1000,
+   "violations": 551,
+   "by_property": {
+    "consistent": 535,
+    "durable": 16
+   },
+   "first": {
+    "crash_at": 85,
+    "violation": "consistent: table ledger: not a tree page (type byte 0)"
+   }
+  },
+  {
+   "defect": "truncate-first",
+   "meaning": "a checkpoint empties the log before copying the pages",
+   "runs": 1012,
+   "operations": 253,
+   "died": 1012,
+   "violations": 108,
+   "by_property": {
+    "durable": 36,
+    "consistent": 72
+   },
+   "first": {
+    "crash_at": 78,
+    "violation": "durable: no such table: ledger"
+   }
+  },
+  {
+   "defect": "commit-first",
+   "meaning": "the commit frame is written before the transaction's other pages",
+   "runs": 1012,
+   "operations": 253,
+   "died": 1012,
+   "violations": 864,
+   "by_property": {
+    "durable": 62,
+    "consistent": 802
+   },
+   "first": {
+    "crash_at": 13,
+    "violation": "durable: no such table: ledger"
+   }
+  },
+  {
+   "defect": "no-checksum",
+   "meaning": "recovery accepts log frames without verifying their checksums",
+   "runs": 1012,
+   "operations": 253,
+   "died": 1012,
+   "violations": 6,
+   "by_property": {
+    "consistent": 6
+   },
+   "first": {
+    "crash_at": 126,
+    "violation": "consistent: table ledger: page 6: keys are not in ascending order"
+   }
+  }
+ ],
+ "weaker_model": {
+  "defect": "no-checksum",
+  "model": "torn writes never leave a zero-filled tail",
+  "runs": 1012,
+  "operations": 253,
+  "died": 1012,
+  "violations": 0,
+  "by_property": {},
+  "first": null
+ }
+}
