@@ -144,3 +144,33 @@ def count_operations(path, plan: list[Transfer], checkpoint_every: int = 0, auto
             engine.execute(f"SET checkpoint_frames = {auto_checkpoint}")
         workload(engine, plan, Progress(), checkpoint_every)
         return engine.send(".ops")["ops"]
+
+
+def crash_run(path, plan: list[Transfer], crash_at: int, seed: int = 1, defect: str | None = None, checkpoint_every: int = 0,
+              auto_checkpoint: int = 0, second_crash_at: int | None = None, env: dict | None = None) -> dict:
+    """One experiment: start from nothing, crash at operation `crash_at`, optionally restart and crash again,
+    then verify. Returns {"died": bool, "violation": str or None, "acknowledged": n}."""
+    remove(path)
+    progress = Progress()
+    died = False
+    for attempt, point in enumerate([crash_at, second_crash_at]):
+        if point is None:
+            break
+        engine = None
+        try:
+            engine = Engine(path, crash_at=point, crash_seed=seed + 1000 * attempt, defect=defect, env=env)
+            if auto_checkpoint:
+                engine.execute(f"SET checkpoint_frames = {auto_checkpoint}")
+            workload(engine, plan, progress, checkpoint_every)
+            engine.close()
+            break                   # the workload finished before the crash point
+        except EngineDied:
+            died = True
+        except Violation as violation:
+            engine.close()
+            return {"died": died, "violation": str(violation), "acknowledged": progress.acknowledged}
+        except SqlError as error:
+            # After a first crash a defective engine can come back with a broken database.
+            engine.close()
+            return {"died": died, "violation": f"consistent: {error}", "acknowledged": progress.acknowledged}
+    return {"died": died, "violation": verify(path, plan, progress, defect), "acknowledged": progress.acknowledged}
