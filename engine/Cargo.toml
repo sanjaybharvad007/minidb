@@ -1,0 +1,13 @@
+[package]
+name = "minidb"
+version = "0.1.0"
+edition = "2021"
+description = "A small relational database engine: B+tree storage, write-ahead log, crash recovery, SQL and a cost-based planner"
+
+[[bin]]
+name = "minidb"
+path = "src/main.rs"
+
+[profile.release]
+opt-level = 3
+debug = false
