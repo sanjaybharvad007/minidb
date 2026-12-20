@@ -46,3 +46,16 @@ SETUP = [
     "CREATE INDEX accounts_balance ON accounts(balance)",
     "COMMIT",
 ]
+
+
+class Violation(Exception):
+    """A property was already broken when the client came back after a crash."""
+
+
+class Progress:
+    """What the client knows: how far it got, and which commits were acknowledged."""
+
+    def __init__(self):
+        self.setup_acknowledged = False
+        self.acknowledged = 0       # transfers whose COMMIT returned ok
+        self.attempted = 0          # transfers whose COMMIT was sent
