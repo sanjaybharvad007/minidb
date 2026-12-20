@@ -37,3 +37,13 @@ def test_join_algorithm_follows_the_size_of_the_outer_side(shop):
     assert many[1].startswith("HASH JOIN on id"), many
     by_index = shop.explain("SELECT * FROM customers c JOIN orders o ON o.customer = c.id WHERE c.id = 3")
     assert "INDEX orders_customer" in by_index[1], by_index
+
+
+def test_settings_force_a_plan(shop):
+    shop.execute("SET plan = scan")
+    assert shop.explain("SELECT * FROM orders WHERE id = 77")[0].startswith("SCAN orders")
+    shop.execute("SET plan = index")
+    assert shop.explain("SELECT * FROM orders WHERE customer > 20")[0].startswith("SEARCH orders USING INDEX")
+    shop.execute("SET plan = auto")
+    shop.execute("SET lookup_cost = 0.5")
+    assert shop.explain("SELECT * FROM orders WHERE customer > 20")[0].startswith("SEARCH orders USING INDEX"), "cheap lookups make the index win"
