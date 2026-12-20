@@ -35,3 +35,36 @@ recovery.
 A table is a tree keyed by the primary key (eight bytes, sign bit flipped, big-endian, so that byte
 order is numeric order) with the encoded row as value. An index is a tree whose key is the encoded
 column value followed by the row's primary key, with an empty value.
+
+## Transactions and the log
+
+A transaction changes pages in the cache only. Nothing it touches reaches either file before commit
+(a "no-steal" cache), which is what makes recovery simple.
+
+**Commit** appends every changed page to the log as a frame:
+
+    page number (4) | commit marker: page count, or 0 (4) | salt (8) | checksum (8) | page (4096)
+
+The last frame of the transaction carries the commit marker. Then the log is synced. Only after the
+sync does the engine answer the client.
+
+The checksum covers the frame's header and page and is seeded with the previous frame's checksum, so
+frames only verify as a sequence starting at the log's header.
+
+**Reading** a page looks in the cache, then in the log (an in-memory map from page number to the newest
+committed frame), then in the database file.
+
+**Checkpoint** copies the newest committed version of each logged page into the database file, syncs
+the database file, and only then truncates the log and gives it a new salt. If the process dies
+anywhere in between, the log is still complete and recovery simply uses it again.
+
+**Rollback** drops the changed pages from the cache.
+
+## Recovery
+
+On open, the log is read from the start. Frames are accepted while the salt matches and the checksum
+chain holds. Each commit frame makes the frames since the previous commit part of the map. Reading
+stops at the first frame that fails, and everything after the last commit is cut off.
+
+There is no undo phase, because nothing uncommitted was ever written to the database file, and no
+redo into the database file either: the log simply stays in use until the next checkpoint.
