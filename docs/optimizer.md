@@ -1,0 +1,22 @@
+# The planner
+
+Two decisions are made by cost: how to read each table, and how to join. The join *order* is not
+optimised: tables are joined in the order they are written.
+
+## Reading a table
+
+From the conditions that mention only one table, the planner collects, per column, what an ordered
+structure can use: `col = v`, or a lower and an upper bound. Then it prices three kinds of plan:
+
+| Plan | Cost |
+|---|---|
+| scan the table | rows in the table |
+| primary key, with bounds on it | 2 + rows matched |
+| index on a column, with bounds on it | 2 + rows matched × `lookup_cost` |
+
+The unit is one row read during a scan. An index entry leads to a row only through a separate descent
+of the table's tree, which is why a matched row costs `lookup_cost` units and not one.
+
+**`lookup_cost` is 30.** The first version said 4, which was a guess. Measured on 200,000 rows it is
+about 32 (README, finding 4), and with the guess the planner used the index for ranges matching up to
+a quarter of the table, where a scan was ten times faster.
