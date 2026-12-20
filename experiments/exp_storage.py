@@ -146,3 +146,12 @@ def against_sqlite(root):
         print(cache[-1], flush=True)
     print(out, flush=True)
     return {"comparison": out, "cache": cache}
+
+
+def main():
+    root = scratch("storage")
+    save("storage", {"fill": fill(root), "commits": commits(root), "recovery": recovery(root), **against_sqlite(root)})
+
+
+if __name__ == "__main__":
+    main()
