@@ -279,3 +279,77 @@ def run(seed: int, path, statements: int = 300, defect: str | None = None, resta
     engine = Engine(path, cache_pages=rng.choice([24, 200, 2000]), defect=defect)
     report = Report()
     in_transaction = False
+
+    def both(sql: str, kind: str, ordered: bool = False) -> None:
+        report.statements += 1
+        report.by_kind[kind] = report.by_kind.get(kind, 0) + 1
+        try:
+            expected = [list(row) for row in reference.execute(sql).fetchall()]
+            failed = None
+        except sqlite3.Error as error:
+            expected, failed = None, str(error)
+        try:
+            got = engine.execute(sql)["rows"]
+        except SqlError as error:
+            if failed is None:
+                report.mismatches.append({"sql": sql, "minidb": f"error: {error}", "sqlite": "ok"})
+            else:
+                report.both_refused += 1
+            return
+        if failed is not None:
+            report.mismatches.append({"sql": sql, "minidb": "ok", "sqlite": f"error: {failed}"})
+        elif kind == "select":
+            report.selects += 1
+            report.rows_compared += len(expected)
+            if not same_rows(got, expected, ordered):
+                report.mismatches.append({"sql": sql, "minidb": got[:6], "sqlite": expected[:6], "rows": (len(got), len(expected))})
+
+    try:
+        for _ in range(rng.randint(2, 3)):
+            both(generator.create_table(), "create table")
+        for _ in range(6):
+            both(generator.insert(), "insert")
+        for step in range(statements):
+            choice = rng.random()
+            if choice < 0.50:
+                sql, ordered = generator.select()
+                both(sql, "select", ordered)
+            elif choice < 0.68:
+                both(generator.insert(), "insert")
+            elif choice < 0.78:
+                both(generator.update(), "update")
+            elif choice < 0.84:
+                both(generator.delete(), "delete")
+            elif choice < 0.87:
+                index = generator.create_index()
+                if index:
+                    both(index, "create index")
+            elif choice < 0.93:
+                if in_transaction:
+                    both(rng.choice(["COMMIT", "ROLLBACK"]), "transaction")
+                else:
+                    both("BEGIN", "transaction")
+                in_transaction = not in_transaction
+            elif choice < 0.96:
+                engine.execute("ANALYZE")                # minidb only: must never change an answer
+            else:
+                # Planner settings must never change an answer either.
+                engine.execute(rng.choice(["SET plan = auto", "SET plan = scan", "SET plan = index", "SET join = auto", "SET join = hash", "SET join = index"]))
+            if restart_every and step % restart_every == restart_every - 1 and not in_transaction:
+                if rng.random() < 0.5:
+                    engine.execute("CHECKPOINT")
+                engine.close()
+                engine = Engine(path, cache_pages=rng.choice([24, 200, 2000]), defect=defect)
+        if in_transaction:
+            both("COMMIT", "transaction")
+        # At the end the whole database must be the same, and every tree and index consistent.
+        for table in generator.tables:
+            both(f"SELECT * FROM {table.name} ORDER BY id", "select", True)
+        if defect != "stale-index":      # that defect is what the comparison with SQLite has to find on its own
+            engine.check()
+    except SqlError as error:
+        report.mismatches.append({"sql": ".check", "minidb": f"error: {error}", "sqlite": "-"})
+    finally:
+        engine.close()
+        reference.close()
+    return report
