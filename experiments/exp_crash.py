@@ -33,3 +33,43 @@ def sweep(path, plan, total, **options):
                 kinds[kind] = kinds.get(kind, 0) + 1
                 first = first or {"crash_at": point, "violation": result["violation"]}
     return {"runs": SEEDS * total, "operations": total, "died": died, "violations": violations, "by_property": kinds, "first": first}
+
+
+def main():
+    path = scratch("crash") / "bank.db"
+    plan = crash.transfers(40, seed=1)
+    schedules = {
+        "checkpoint every 12 transfers": {"checkpoint_every": 12},
+        "automatic checkpoint at 30 log frames": {"auto_checkpoint": 30},
+        "no checkpoint": {},
+    }
+    correct = []
+    for name, options in schedules.items():
+        total = crash.count_operations(path, plan, **options)
+        row = {"schedule": name, **sweep(path, plan, total, **options)}
+        correct.append(row)
+        print(row, flush=True)
+
+    total = crash.count_operations(path, plan, checkpoint_every=12)
+    rng = random.Random(7)
+    violations = 0
+    for i in range(2000):
+        result = crash.crash_run(path, plan, rng.randint(1, total), seed=i, checkpoint_every=12, second_crash_at=rng.randint(1, total))
+        violations += result["violation"] is not None
+    twice = {"runs": 2000, "violations": violations}
+    print("two crashes", twice, flush=True)
+
+    defects = []
+    for defect, meaning in DEFECTS.items():
+        row = {"defect": defect, "meaning": meaning, **sweep(path, plan, total, defect=defect, checkpoint_every=12)}
+        defects.append(row)
+        print(row, flush=True)
+    # The same missing checksum under the weaker crash model, in which a torn write only ever shortens the file.
+    weaker = {"defect": "no-checksum", "model": "torn writes never leave a zero-filled tail",
+              **sweep(path, plan, total, defect="no-checksum", checkpoint_every=12, env={"DB_TORN": "short"})}
+    print(weaker, flush=True)
+    save("crash", {"correct": correct, "two_crashes": twice, "defects": defects, "weaker_model": weaker})
+
+
+if __name__ == "__main__":
+    main()
