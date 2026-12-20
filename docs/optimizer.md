@@ -20,3 +20,16 @@ of the table's tree, which is why a matched row costs `lookup_cost` units and no
 **`lookup_cost` is 30.** The first version said 4, which was a guess. Measured on 200,000 rows it is
 about 32 (README, finding 4), and with the guess the planner used the index for ranges matching up to
 a quarter of the table, where a scan was ten times faster.
+
+## Estimating rows
+
+`ANALYZE` scans every table and stores, per column: the number of distinct values, the number of
+NULLs, the minimum and maximum, and for numeric columns an equi-depth histogram of 16 buckets (the
+values at the quantiles 0/16 to 16/16).
+
+- `col = v` matches `rows / distinct`.
+- A range matches the fraction the histogram gives, interpolating inside a bucket. Without a histogram
+  (`SET histograms = off`) values are assumed to be spread evenly between minimum and maximum.
+- A condition the planner cannot describe by bounds is guessed at one third.
+
+Without `ANALYZE` a table is assumed to have 1,000 rows and `EXPLAIN` says "no statistics".
