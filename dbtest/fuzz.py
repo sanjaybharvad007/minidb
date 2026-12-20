@@ -51,3 +51,27 @@ class Generator:
             return None
         name = self.rng.choice(names)
         return f"{alias}.{name}" if alias else name
+
+    def number(self, table: TableSpec, alias: str | None, depth: int = 0) -> tuple[str, str]:
+        """An arithmetic expression and its type."""
+        r = self.rng
+        choice = r.random()
+        if choice < 0.45 or depth >= 2:
+            kind = r.choice(["INTEGER", "INTEGER", "REAL"])
+            column = self.column(table, kind, alias)
+            if column:
+                return column, kind
+            return str(r.randint(0, 9)), "INTEGER"
+        if choice < 0.6:
+            return (str(r.randint(-3, 12)), "INTEGER") if r.random() < 0.7 else (repr(r.randint(-8, 20) / 4), "REAL")
+        (left, lk), (right, rk) = self.number(table, alias, depth + 1), self.number(table, alias, depth + 1)
+        kind = "REAL" if "REAL" in (lk, rk) else "INTEGER"
+        # % only between integers: SQLite converts real operands of % to integers first.
+        ops = ["+", "-", "*", "/"] + (["%"] if kind == "INTEGER" else [])
+        op = r.choice(ops)
+        if op == "*" and depth == 0:
+            right, rk = str(r.randint(-3, 3)), "INTEGER"   # keep products small
+            kind = lk
+        if r.random() < 0.15:
+            return f"ABS({left} {op} {right})", kind
+        return f"({left} {op} {right})", kind
