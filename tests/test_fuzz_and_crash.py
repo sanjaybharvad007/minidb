@@ -74,3 +74,22 @@ def test_verify_notices_missing_money(path, plan):
         crash.workload(engine, plan, progress)
         engine.execute("UPDATE accounts SET balance = balance - 1 WHERE id = 1")
     assert crash.verify(path, plan, progress).startswith("atomic")
+
+
+def test_a_flipped_byte_in_the_log_is_caught_by_the_checksum_and_missed_without_it(path):
+    from dbtest.client import Engine
+    with Engine(path) as engine:
+        engine.execute("CREATE TABLE t (id INTEGER PRIMARY KEY, v TEXT)")
+        engine.execute("INSERT INTO t VALUES (1, 'first')")
+        engine.execute("INSERT INTO t VALUES (2, 'second')")
+    wal = str(path) + "-wal"
+    data = bytearray(open(wal, "rb").read())
+    at = data.rindex(b"second")
+    data[at] ^= 0x01                       # 's' becomes 'r' inside the last committed frame
+    open(wal, "wb").write(bytes(data))
+    with Engine(path, defect="no-checksum") as engine:
+        assert engine.rows("SELECT v FROM t ORDER BY id") == [["first"], ["recond"]], "without the check the damage is served as data"
+    open(wal, "wb").write(bytes(data))
+    with Engine(path) as engine:
+        assert engine.rows("SELECT v FROM t ORDER BY id") == [["first"]], "with it, the damaged commit is cut off"
+        assert engine.stats()["discarded_bytes"] > 0
