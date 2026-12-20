@@ -45,3 +45,13 @@ def test_joins_give_the_same_rows_whatever_the_plan(shop):
         assert shop.rows(sql) == expected, setting
     three = "SELECT COUNT(*) FROM customers a JOIN orders o ON o.customer = a.id JOIN customers b ON b.id = o.customer WHERE a.city = 'Oslo'"
     assert shop.rows(three) == [[500]]
+
+
+def test_update_and_delete_keep_indexes_right(shop):
+    assert shop.execute("UPDATE orders SET customer = 1 WHERE id <= 50")["changed"] == 50
+    assert shop.rows("SELECT COUNT(*) FROM orders WHERE customer = 1") == [[60]]
+    assert shop.execute("DELETE FROM orders WHERE customer = 1")["changed"] == 60
+    assert shop.rows("SELECT COUNT(*) FROM orders WHERE customer = 1") == [[0]]
+    shop.execute("SET plan = scan")
+    assert shop.rows("SELECT COUNT(*) FROM orders") == [[1940]]
+    assert any("orders_customer: 1940 entries" in line for line in shop.check())
