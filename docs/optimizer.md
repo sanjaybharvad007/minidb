@@ -33,3 +33,15 @@ values at the quantiles 0/16 to 16/16).
 - A condition the planner cannot describe by bounds is guessed at one third.
 
 Without `ANALYZE` a table is assumed to have 1,000 rows and `EXPLAIN` says "no statistics".
+
+## Joining
+
+For `a JOIN b ON a.x = b.y`, with `left` the estimated rows arriving from the tables already joined:
+
+| Algorithm | Cost |
+|---|---|
+| hash join: read `b` once, build a table on `y`, probe | cost of reading `b` + rows of `b` + 0.5 × left |
+| index join through `b`'s primary key | left × `lookup_cost` |
+| index join through an index on `y` | left × (2 + matches per value × `lookup_cost`) |
+
+Without an equality the join is a nested loop.
