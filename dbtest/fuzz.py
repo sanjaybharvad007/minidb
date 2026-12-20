@@ -27,3 +27,27 @@ class TableSpec:
 
 class Generator:
     """Produces statements; remembers the schema it has created."""
+
+    def __init__(self, seed: int):
+        self.rng = random.Random(seed)
+        self.tables: list[TableSpec] = []
+        self.index_count = 0
+
+    # -- values and expressions -----------------------------------------------------------------
+
+    def value(self, kind: str, null: float = 0.1) -> str:
+        r = self.rng
+        if r.random() < null:
+            return "NULL"
+        if kind == "INTEGER":
+            return str(r.randint(-5, 30))
+        if kind == "REAL":
+            return repr(r.randint(-20, 80) / 4)
+        return "'" + r.choice(WORDS).replace("'", "''") + "'"
+
+    def column(self, table: TableSpec, kind: str | None = None, alias: str | None = None) -> str | None:
+        names = [n for n, k in table.columns if kind is None or k == kind]
+        if not names:
+            return None
+        name = self.rng.choice(names)
+        return f"{alias}.{name}" if alias else name
