@@ -1,0 +1,599 @@
+{
+ "rows": 200000,
+ "load_rows_per_second": 58206.939704344375,
+ "uniform": [
+  {
+   "limit": 1,
+   "matched": 24,
+   "fraction": 0.00012,
+   "scan_ms": 35.51906499978941,
+   "index_ms": 0.7268099998327671,
+   "best": "index",
+   "planner": {
+    "first guess": {
+     "chose": "index",
+     "estimated_rows": 20.0,
+     "regret": 1.0
+    },
+    "measured lookup cost": {
+     "chose": "index",
+     "estimated_rows": 20.0,
+     "regret": 1.0
+    },
+    "measured lookup cost and histograms": {
+     "chose": "index",
+     "estimated_rows": 20.0,
+     "regret": 1.0
+    }
+   }
+  },
+  {
+   "limit": 10,
+   "matched": 219,
+   "fraction": 0.001095,
+   "scan_ms": 35.99527400001534,
+   "index_ms": 3.4824610002033296,
+   "best": "index",
+   "planner": {
+    "first guess": {
+     "chose": "index",
+     "estimated_rows": 200.0,
+     "regret": 1.0
+    },
+    "measured lookup cost": {
+     "chose": "index",
+     "estimated_rows": 200.0,
+     "regret": 1.0
+    },
+    "measured lookup cost and histograms": {
+     "chose": "index",
+     "estimated_rows": 200.0,
+     "regret": 1.0
+    }
+   }
+  },
+  {
+   "limit": 30,
+   "matched": 626,
+   "fraction": 0.00313,
+   "scan_ms": 35.867482999492495,
+   "index_ms": 8.921263000047475,
+   "best": "index",
+   "planner": {
+    "first guess": {
+     "chose": "index",
+     "estimated_rows": 600.0,
+     "regret": 1.0
+    },
+    "measured lookup cost": {
+     "chose": "index",
+     "estimated_rows": 600.0,
+     "regret": 1.0
+    },
+    "measured lookup cost and histograms": {
+     "chose": "index",
+     "estimated_rows": 601.0,
+     "regret": 1.0
+    }
+   }
+  },
+  {
+   "limit": 100,
+   "matched": 1986,
+   "fraction": 0.00993,
+   "scan_ms": 37.403561000246555,
+   "index_ms": 28.219124999850465,
+   "best": "index",
+   "planner": {
+    "first guess": {
+     "chose": "index",
+     "estimated_rows": 2000.0,
+     "regret": 1.0
+    },
+    "measured lookup cost": {
+     "chose": "index",
+     "estimated_rows": 2000.0,
+     "regret": 1.0
+    },
+    "measured lookup cost and histograms": {
+     "chose": "index",
+     "estimated_rows": 2003.0,
+     "regret": 1.0
+    }
+   }
+  },
+  {
+   "limit": 300,
+   "matched": 6012,
+   "fraction": 0.03006,
+   "scan_ms": 41.474777999610524,
+   "index_ms": 87.30954000020574,
+   "best": "scan",
+   "planner": {
+    "first guess": {
+     "chose": "index",
+     "estimated_rows": 6001.0,
+     "regret": 2.1051237453525524
+    },
+    "measured lookup cost": {
+     "chose": "index",
+     "estimated_rows": 6001.0,
+     "regret": 2.1051237453525524
+    },
+    "measured lookup cost and histograms": {
+     "chose": "index",
+     "estimated_rows": 6010.0,
+     "regret": 2.1051237453525524
+    }
+   }
+  },
+  {
+   "limit": 1000,
+   "matched": 20061,
+   "fraction": 0.100305,
+   "scan_ms": 46.55823200027953,
+   "index_ms": 280.9745089998614,
+   "best": "scan",
+   "planner": {
+    "first guess": {
+     "chose": "index",
+     "estimated_rows": 20002.0,
+     "regret": 6.034905041028502
+    },
+    "measured lookup cost": {
+     "chose": "scan",
+     "estimated_rows": 20002.0,
+     "regret": 1.0
+    },
+    "measured lookup cost and histograms": {
+     "chose": "scan",
+     "estimated_rows": 20044.0,
+     "regret": 1.0
+    }
+   }
+  },
+  {
+   "limit": 2000,
+   "matched": 40267,
+   "fraction": 0.201335,
+   "scan_ms": 53.14436400021805,
+   "index_ms": 570.381121000537,
+   "best": "scan",
+   "planner": {
+    "first guess": {
+     "chose": "index",
+     "estimated_rows": 40004.0,
+     "regret": 10.73267376006601
+    },
+    "measured lookup cost": {
+     "chose": "scan",
+     "estimated_rows": 40004.0,
+     "regret": 1.0
+    },
+    "measured lookup cost and histograms": {
+     "chose": "scan",
+     "estimated_rows": 40269.0,
+     "regret": 1.0
+    }
+   }
+  },
+  {
+   "limit": 3000,
+   "matched": 60317,
+   "fraction": 0.301585,
+   "scan_ms": 58.443912000257114,
+   "index_ms": 851.6978849993393,
+   "best": "scan",
+   "planner": {
+    "first guess": {
+     "chose": "scan",
+     "estimated_rows": 60006.0,
+     "regret": 1.0
+    },
+    "measured lookup cost": {
+     "chose": "scan",
+     "estimated_rows": 60006.0,
+     "regret": 1.0
+    },
+    "measured lookup cost and histograms": {
+     "chose": "scan",
+     "estimated_rows": 60300.0,
+     "regret": 1.0
+    }
+   }
+  },
+  {
+   "limit": 5000,
+   "matched": 99997,
+   "fraction": 0.499985,
+   "scan_ms": 66.02426300014486,
+   "index_ms": 1414.8436610003046,
+   "best": "scan",
+   "planner": {
+    "first guess": {
+     "chose": "scan",
+     "estimated_rows": 100010.0,
+     "regret": 1.0
+    },
+    "measured lookup cost": {
+     "chose": "scan",
+     "estimated_rows": 100010.0,
+     "regret": 1.0
+    },
+    "measured lookup cost and histograms": {
+     "chose": "scan",
+     "estimated_rows": 100000.0,
+     "regret": 1.0
+    }
+   }
+  },
+  {
+   "limit": 10000,
+   "matched": 200000,
+   "fraction": 1.0,
+   "scan_ms": 89.24237500013987,
+   "index_ms": 2817.1244700006355,
+   "best": "scan",
+   "planner": {
+    "first guess": {
+     "chose": "scan",
+     "estimated_rows": 200000.0,
+     "regret": 1.0
+    },
+    "measured lookup cost": {
+     "chose": "scan",
+     "estimated_rows": 200000.0,
+     "regret": 1.0
+    },
+    "measured lookup cost and histograms": {
+     "chose": "scan",
+     "estimated_rows": 200000.0,
+     "regret": 1.0
+    }
+   }
+  }
+ ],
+ "skewed": [
+  {
+   "limit": 1,
+   "matched": 19946,
+   "fraction": 0.09973,
+   "scan_ms": 45.589133000248694,
+   "index_ms": 321.3494860001447,
+   "best": "scan",
+   "planner": {
+    "first guess": {
+     "chose": "index",
+     "estimated_rows": 20.0,
+     "regret": 7.048817664472621
+    },
+    "measured lookup cost": {
+     "chose": "index",
+     "estimated_rows": 20.0,
+     "regret": 7.048817664472621
+    },
+    "measured lookup cost and histograms": {
+     "chose": "scan",
+     "estimated_rows": 18750.0,
+     "regret": 1.0
+    }
+   }
+  },
+  {
+   "limit": 5,
+   "matched": 29905,
+   "fraction": 0.149525,
+   "scan_ms": 48.543019000135246,
+   "index_ms": 423.85790399930556,
+   "best": "scan",
+   "planner": {
+    "first guess": {
+     "chose": "index",
+     "estimated_rows": 100.0,
+     "regret": 8.7315933934419
+    },
+    "measured lookup cost": {
+     "chose": "index",
+     "estimated_rows": 100.0,
+     "regret": 8.7315933934419
+    },
+    "measured lookup cost and histograms": {
+     "chose": "scan",
+     "estimated_rows": 28750.0,
+     "regret": 1.0
+    }
+   }
+  },
+  {
+   "limit": 20,
+   "matched": 42286,
+   "fraction": 0.21143,
+   "scan_ms": 51.95628300043609,
+   "index_ms": 585.3440629998659,
+   "best": "scan",
+   "planner": {
+    "first guess": {
+     "chose": "index",
+     "estimated_rows": 400.0,
+     "regret": 11.266088126337923
+    },
+    "measured lookup cost": {
+     "chose": "index",
+     "estimated_rows": 400.0,
+     "regret": 11.266088126337923
+    },
+    "measured lookup cost and histograms": {
+     "chose": "scan",
+     "estimated_rows": 41346.0,
+     "regret": 1.0
+    }
+   }
+  },
+  {
+   "limit": 100,
+   "matched": 63185,
+   "fraction": 0.315925,
+   "scan_ms": 58.405062000019825,
+   "index_ms": 852.8494060001321,
+   "best": "scan",
+   "planner": {
+    "first guess": {
+     "chose": "index",
+     "estimated_rows": 2000.0,
+     "regret": 14.60232001808067
+    },
+    "measured lookup cost": {
+     "chose": "index",
+     "estimated_rows": 2000.0,
+     "regret": 14.60232001808067
+    },
+    "measured lookup cost and histograms": {
+     "chose": "scan",
+     "estimated_rows": 63101.0,
+     "regret": 1.0
+    }
+   }
+  },
+  {
+   "limit": 500,
+   "matched": 94713,
+   "fraction": 0.473565,
+   "scan_ms": 63.400298000487965,
+   "index_ms": 1286.2415250001504,
+   "best": "scan",
+   "planner": {
+    "first guess": {
+     "chose": "index",
+     "estimated_rows": 10001.0,
+     "regret": 20.287625856115863
+    },
+    "measured lookup cost": {
+     "chose": "scan",
+     "estimated_rows": 10001.0,
+     "regret": 1.0
+    },
+    "measured lookup cost and histograms": {
+     "chose": "scan",
+     "estimated_rows": 94092.0,
+     "regret": 1.0
+    }
+   }
+  },
+  {
+   "limit": 2000,
+   "matched": 133668,
+   "fraction": 0.66834,
+   "scan_ms": 65.08180399941921,
+   "index_ms": 1785.2218460002405,
+   "best": "scan",
+   "planner": {
+    "first guess": {
+     "chose": "index",
+     "estimated_rows": 40004.0,
+     "regret": 27.430429648449387
+    },
+    "measured lookup cost": {
+     "chose": "scan",
+     "estimated_rows": 40004.0,
+     "regret": 1.0
+    },
+    "measured lookup cost and histograms": {
+     "chose": "scan",
+     "estimated_rows": 133270.0,
+     "regret": 1.0
+    }
+   }
+  },
+  {
+   "limit": 5000,
+   "matched": 168213,
+   "fraction": 0.841065,
+   "scan_ms": 78.94489699992846,
+   "index_ms": 2366.9872740001665,
+   "best": "scan",
+   "planner": {
+    "first guess": {
+     "chose": "scan",
+     "estimated_rows": 100010.0,
+     "regret": 1.0
+    },
+    "measured lookup cost": {
+     "chose": "scan",
+     "estimated_rows": 100010.0,
+     "regret": 1.0
+    },
+    "measured lookup cost and histograms": {
+     "chose": "scan",
+     "estimated_rows": 167876.0,
+     "regret": 1.0
+    }
+   }
+  },
+  {
+   "limit": 10000,
+   "matched": 200000,
+   "fraction": 1.0,
+   "scan_ms": 90.28661899992585,
+   "index_ms": 2749.22978900031,
+   "best": "scan",
+   "planner": {
+    "first guess": {
+     "chose": "scan",
+     "estimated_rows": 200000.0,
+     "regret": 1.0
+    },
+    "measured lookup cost": {
+     "chose": "scan",
+     "estimated_rows": 200000.0,
+     "regret": 1.0
+    },
+    "measured lookup cost and histograms": {
+     "chose": "scan",
+     "estimated_rows": 200000.0,
+     "regret": 1.0
+    }
+   }
+  }
+ ],
+ "joins": [
+  {
+   "outer_rows": 10,
+   "joined": 10,
+   "hash_ms": 9.13720700009435,
+   "index_ms": 0.26194899965048535,
+   "best": "index",
+   "planner": {
+    "first guess": {
+     "chose": "index",
+     "regret": 1.0
+    },
+    "measured lookup cost and histograms": {
+     "chose": "index",
+     "regret": 1.0
+    }
+   }
+  },
+  {
+   "outer_rows": 100,
+   "joined": 100,
+   "hash_ms": 8.29099899965513,
+   "index_ms": 1.7355760001009912,
+   "best": "index",
+   "planner": {
+    "first guess": {
+     "chose": "index",
+     "regret": 1.0
+    },
+    "measured lookup cost and histograms": {
+     "chose": "index",
+     "regret": 1.0
+    }
+   }
+  },
+  {
+   "outer_rows": 300,
+   "joined": 300,
+   "hash_ms": 8.528448999641114,
+   "index_ms": 4.728423999949882,
+   "best": "index",
+   "planner": {
+    "first guess": {
+     "chose": "index",
+     "regret": 1.0
+    },
+    "measured lookup cost and histograms": {
+     "chose": "index",
+     "regret": 1.0
+    }
+   }
+  },
+  {
+   "outer_rows": 1000,
+   "joined": 1000,
+   "hash_ms": 9.213059999638062,
+   "index_ms": 15.666135000174108,
+   "best": "hash",
+   "planner": {
+    "first guess": {
+     "chose": "index",
+     "regret": 1.7004268940818312
+    },
+    "measured lookup cost and histograms": {
+     "chose": "index",
+     "regret": 1.7004268940818312
+    }
+   }
+  },
+  {
+   "outer_rows": 5000,
+   "joined": 5000,
+   "hash_ms": 11.97447699996701,
+   "index_ms": 75.39954500043677,
+   "best": "hash",
+   "planner": {
+    "first guess": {
+     "chose": "index",
+     "regret": 6.296687947260202
+    },
+    "measured lookup cost and histograms": {
+     "chose": "hash",
+     "regret": 1.0
+    }
+   }
+  },
+  {
+   "outer_rows": 20000,
+   "joined": 20000,
+   "hash_ms": 21.79981300014333,
+   "index_ms": 388.442727000438,
+   "best": "hash",
+   "planner": {
+    "first guess": {
+     "chose": "hash",
+     "regret": 1.0
+    },
+    "measured lookup cost and histograms": {
+     "chose": "hash",
+     "regret": 1.0
+    }
+   }
+  },
+  {
+   "outer_rows": 60000,
+   "joined": 60000,
+   "hash_ms": 51.62329900031182,
+   "index_ms": 1474.600098999872,
+   "best": "hash",
+   "planner": {
+    "first guess": {
+     "chose": "hash",
+     "regret": 1.0
+    },
+    "measured lookup cost and histograms": {
+     "chose": "hash",
+     "regret": 1.0
+    }
+   }
+  },
+  {
+   "outer_rows": 200000,
+   "joined": 200000,
+   "hash_ms": 163.3235990002504,
+   "index_ms": 5781.528556999547,
+   "best": "hash",
+   "planner": {
+    "first guess": {
+     "chose": "hash",
+     "regret": 1.0
+    },
+    "measured lookup cost and histograms": {
+     "chose": "hash",
+     "regret": 1.0
+    }
+   }
+  }
+ ],
+ "first_guess_lookup_cost": 4.0,
+ "measured_lookup_cost": 31.766812734746363,
+ "default_lookup_cost": 30.0
+}
