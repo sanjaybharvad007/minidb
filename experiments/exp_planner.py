@@ -87,3 +87,22 @@ def joins(engine):
         rows.append(row)
         print({k: v for k, v in row.items() if k != "planner"}, {n: (p["chose"], round(p["regret"], 1)) for n, p in row["planner"].items()}, flush=True)
     return rows
+
+
+def main():
+    path = scratch("planner") / "planner.db"
+    engine, load_seconds = build(path)
+    print("loaded", ROWS, "rows in", round(load_seconds, 1), "s", flush=True)
+    uniform = access(engine, "v", [1, 10, 30, 100, 300, 1000, 2000, 3000, 5000, 10000])
+    # What one row through the index costs, in units of one scanned row, where both were measured well.
+    scan_per_row = uniform[-1]["scan_ms"] / ROWS
+    measured = [r["index_ms"] / r["matched"] / scan_per_row for r in uniform if r["matched"] >= 2000]
+    skewed = access(engine, "z", [1, 5, 20, 100, 500, 2000, 5000, 10000])
+    joined = joins(engine)
+    engine.close()
+    save("planner", {"rows": ROWS, "load_rows_per_second": ROWS / load_seconds, "uniform": uniform, "skewed": skewed, "joins": joined,
+                     "first_guess_lookup_cost": 4.0, "measured_lookup_cost": sum(measured) / len(measured), "default_lookup_cost": 30.0})
+
+
+if __name__ == "__main__":
+    main()
