@@ -32,3 +32,25 @@ and `%` only between integers.
 | `stale-index` | UPDATE does not maintain indexes |
 | `and-null` | `NULL AND false` gives NULL |
 | `between-exclusive` | an index range scan drops the rows at its end points |
+
+## Crash testing (`dbtest/crash.py`)
+
+The workload is a bank: every transfer is one transaction that debits one account, credits another and
+inserts a ledger row. The workload is run once to count its write, sync and truncate operations. Then,
+for every such operation, it is run again with the engine set to die at exactly that operation, with
+the files left as docs/storage.md describes. The database is reopened and must be:
+
+| Property | Meaning |
+|---|---|
+| consistent | every tree and index passes the structural check, and an index finds what a scan finds |
+| atomic | the balances sum to the starting total |
+| durable | every transfer whose COMMIT was answered is in the ledger |
+| exact | the ledger is a prefix of the transfers attempted, and the balances are exactly that prefix replayed |
+
+A second mode crashes, restarts, continues the workload and crashes again.
+
+## Unit tests
+
+The Rust tests check the tree against a sorted map through 30,000 random operations, the value and key
+encodings, the parser, three-valued logic and the cost model. The pytest suite checks SQL behaviour
+through the command line, what `EXPLAIN` says, and both test machines against every planted defect.
