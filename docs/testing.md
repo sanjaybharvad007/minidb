@@ -23,3 +23,12 @@ recovery.
 The generator stays where the two engines are meant to agree: typed values in typed columns, integer
 arithmetic that cannot overflow, reals that are multiples of 1/4 so that sums are exact in any order,
 and `%` only between integers.
+
+### Planted SQL defects
+
+| `DB_DEFECT` | Mistake |
+|---|---|
+| `join-first` | a hash join returns one match per key |
+| `stale-index` | UPDATE does not maintain indexes |
+| `and-null` | `NULL AND false` gives NULL |
+| `between-exclusive` | an index range scan drops the rows at its end points |
