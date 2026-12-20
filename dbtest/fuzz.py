@@ -139,3 +139,43 @@ class Generator:
                 table.next_id += r.choice([1, 1, 1, 2, 5])
             rows.append("(" + ", ".join([str(row_id)] + [self.value(k) for _, k in table.columns[1:]]) + ")")
         return f"INSERT INTO {table.name} VALUES {', '.join(rows)}"
+
+    def update(self) -> str:
+        r = self.rng
+        table = r.choice(self.tables)
+        sets = []
+        for name, kind in r.sample(table.columns[1:], r.randint(1, min(2, len(table.columns) - 1))):
+            if kind == "TEXT":
+                sets.append(f"{name} = {self.value(kind)}")
+            elif kind == "INTEGER":
+                other = self.column(table, "INTEGER")
+                sets.append(f"{name} = {r.choice([f'{other} + 1', f'{name} * 2', self.value(kind), f'{other} / 2', f'ABS({name})'])}")
+            else:
+                sets.append(f"{name} = {r.choice([f'{name} + 0.5', self.value(kind), f'{name} * 2', f'{name} - id'])}")
+        where = f" WHERE {self.condition(table)}" if r.random() < 0.85 else ""
+        return f"UPDATE {table.name} SET {', '.join(sets)}{where}"
+
+    def delete(self) -> str:
+        table = self.rng.choice(self.tables)
+        return f"DELETE FROM {table.name} WHERE {self.condition(table)}"
+
+    def select(self) -> tuple[str, bool]:
+        """A query, and whether its result order is fully determined."""
+        r = self.rng
+        kind = r.random()
+        if kind < 0.3 and len(self.tables) >= 2:
+            return self.join_select()
+        table = r.choice(self.tables)
+        where = f" WHERE {self.condition(table)}" if r.random() < 0.8 else ""
+        if kind < 0.55:
+            return self.aggregate_select(table, where)
+        items = ["*"] if r.random() < 0.3 else [self.number(table, None)[0] if r.random() < 0.4 else self.column(table) for _ in range(r.randint(1, 4))]
+        distinct = "DISTINCT " if r.random() < 0.1 else ""
+        sql = f"SELECT {distinct}{', '.join(items)} FROM {table.name}{where}"
+        if r.random() < 0.5 and not distinct:
+            keys = [f"{self.column(table)}{r.choice(['', ' DESC', ' ASC'])}" for _ in range(r.randint(0, 2))] + [f"id{r.choice(['', ' DESC'])}"]
+            sql += f" ORDER BY {', '.join(keys)}"
+            if r.random() < 0.5:
+                sql += f" LIMIT {r.randint(0, 12)}"
+            return sql, True
+        return sql, False
