@@ -74,3 +74,27 @@ class Engine:
         if not answer["ok"]:
             raise SqlError(answer["error"])
         return answer["report"]
+
+    def close(self) -> None:
+        if self.process.poll() is None:
+            self.process.stdin.close()
+            self.process.wait()
+        self.process.stdout.close()
+
+    def kill(self) -> None:
+        """kill -9: whatever was not written is gone."""
+        self.process.kill()
+        self.process.wait()
+        self.process.stdout.close()
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        self.close()
+
+
+def remove(path: str | Path) -> None:
+    for name in (str(path), str(path) + "-wal"):
+        if os.path.exists(name):
+            os.remove(name)
