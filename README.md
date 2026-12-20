@@ -178,3 +178,47 @@ a short last frame is ignored whether or not anyone checks its checksum. The bug
 after the model was extended so that a torn write can also leave the file at its full new length with
 zeros where the data never arrived, which is what a file system that journals metadata but not data
 can do. A crash test is as strong as its model of what a crash does.
+
+### 4. An index wins below about 1.4% of the table, and the first cost model was eight times off
+
+![Scan against index](results/figures/access_path.png)
+
+One query, `SELECT COUNT(*), SUM(w) FROM t WHERE v < X` on 200,000 rows, forced through each plan:
+
+| Rows matched | Scan | Index | |
+|---|---|---|---|
+| 24 (0.01%) | 35.5 ms | 0.73 ms | index 49 times faster |
+| 1,986 (1%) | 37.4 ms | 28.2 ms | about even |
+| 6,012 (3%) | 41.5 ms | 87.3 ms | scan twice as fast |
+| 200,000 (100%) | 89 ms | 2,817 ms | scan 32 times faster |
+
+Every row found through the index is a separate descent of the table's tree. The planner models that
+as a constant, the cost of one index lookup in units of one scanned row. The first version set it to
+4, a guess. Measured, it is **32**. With the guess the planner used the index for ranges matching up
+to 25% of the table and was up to 10.7 times slower than a scan. With 30 it switches at 3.3%, and one
+wrong choice remains (the 3% row, 2.1 times slower).
+
+### 5. On skewed data the calibrated planner was still up to 15 times off, until it got histograms
+
+![Skew](results/figures/skew.png)
+
+A second column holds values crowded towards zero: 10% of the rows have `z < 1`. A planner that knows
+only the minimum and maximum assumes even spread and estimates 20 rows for `z < 1`. There are 19,946.
+
+| Planner | Wrong choices, of 8 queries | Worst slowdown against the better plan |
+|---|---|---|
+| first guess (lookup cost 4) | 6 | 27.4 times |
+| measured lookup cost | 4 | 14.6 times |
+| measured lookup cost and 16-bucket histograms | 0 | 1.0 |
+
+(The first two curves coincide for the first four queries.) With a histogram the estimate for `z < 1`
+is 18,750.
+
+### 6. Hash join or index join depends on the outer side, and the crossover is near 600 rows
+
+![Joins](results/figures/joins.png)
+
+Joining orders to 20,000 customers on the customers' primary key. With 10 orders the index join takes
+0.26 ms and the hash join 9.1 ms, because the hash join reads all customers first. With 200,000 orders
+the hash join takes 163 ms and the index join 5.8 s. The planner picks correctly at seven of eight
+sizes; at 1,000 outer rows it still chooses the index join and is 1.7 times slower.
