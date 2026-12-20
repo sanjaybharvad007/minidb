@@ -127,3 +127,23 @@ def commits():
     ax.legend(loc="lower right")
     title(ax, "What a commit costs")
     finish(fig, "commits.png")
+
+
+def recovery():
+    rows = load("storage")["recovery"]
+    fig, ax = plt.subplots(figsize=(6.0, 3.5))
+    xs = [r["log_megabytes"] for r in rows]
+    ax.plot(xs, [r["open_ms"] for r in rows], color=ORANGE, lw=2, marker="o", ms=6)
+    ax.plot(xs, [r["open_after_checkpoint_ms"] for r in rows], color=BLUE, lw=2, marker="o", ms=6)
+    ax.text(45, 78, "with the log to replay", color=ORANGE, ha="right")
+    ax.text(xs[-1], rows[-1]["open_after_checkpoint_ms"] + 5, "after a checkpoint", color=BLUE, ha="right")
+    ax.set_ylim(0, 120)
+    ax.set_xlabel("size of the log when the database is opened, MB")
+    ax.set_ylabel("time to open and answer one query, ms")
+    title(ax, "Recovery time grows with the log")
+    finish(fig, "recovery.png")
+
+
+if __name__ == "__main__":
+    for draw in (crash_defects, access_path, skew, joins, fill, commits, recovery):
+        draw()
