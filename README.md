@@ -140,3 +140,41 @@ only. Since answers never changed, every access path and both join algorithms ar
 rows where SQLite returned 59: an expression produced both `0.0` and `-0.0`, and minidb compared rows
 for `DISTINCT` by their bytes. Values that compare equal now share a key in `DISTINCT`, `GROUP BY` and
 indexes.
+
+### 2. Killed at every write operation, it recovered correctly every time
+
+The workload is a bank of 40 accounts and 40 transfers; each transfer is one transaction (debit,
+credit, ledger row). It performs between 218 and 271 write, sync and truncate operations depending on
+the checkpoint schedule. For every one of those operations, and four random seeds each, the engine was
+run from nothing and made to die at exactly that operation, leaving the files as a power cut could:
+unsynced writes lost from the end, the last write torn.
+
+After each death the database was reopened and checked: every tree and index structurally sound,
+balances summing to the starting total, every acknowledged transfer present, and the state exactly a
+prefix of the transfers attempted.
+
+| Schedule | Crash runs | Violations |
+|---|---|---|
+| checkpoint every 12 transfers | 1,012 | 0 |
+| automatic checkpoint at 30 log frames | 1,084 | 0 |
+| no checkpoint | 872 | 0 |
+| two crashes in a row (crash, restart, continue, crash) | 2,000 | 0 |
+
+### 3. The same test against five planted storage bugs, and the one it nearly missed
+
+![Violations per planted defect](results/figures/crash_defects.png)
+
+| Planted bug | Crash points with a violation, of 1,012 | What breaks |
+|---|---|---|
+| commit answers before the log is synced | 678 | acknowledged transfers are gone |
+| checkpoint empties the log without syncing the database file | 551 | pages of zeros where tree nodes should be |
+| checkpoint empties the log, then copies the pages | 108 | the same, in a narrower window |
+| commit frame written before the transaction's other pages | 864 | half-applied transactions |
+| recovery does not verify checksums | 6 | a torn page accepted as data |
+
+The last row is the instructive one. With the first version of the crash model, the missing checksum
+was found at **0 of 1,012** crash points. In that model a torn write only ever left a file shorter, and
+a short last frame is ignored whether or not anyone checks its checksum. The bug became visible only
+after the model was extended so that a torn write can also leave the file at its full new length with
+zeros where the data never arrived, which is what a file system that journals metadata but not data
+can do. A crash test is as strong as its model of what a crash does.
