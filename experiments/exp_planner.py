@@ -66,3 +66,24 @@ def access(engine, column, limits):
         rows.append(row)
         print({k: v for k, v in row.items() if k != "planner"}, {n: (p["chose"], p["estimated_rows"], round(p["regret"], 1)) for n, p in row["planner"].items()}, flush=True)
     return rows
+
+
+def joins(engine):
+    rows = []
+    for outer in (10, 100, 300, 1000, 5000, 20000, 60000, 200000):
+        sql = f"SELECT COUNT(*), SUM(c.credit) FROM orders o JOIN customers c ON o.customer = c.id WHERE o.id <= {outer}"
+        times = {}
+        for mode in ("hash", "index"):
+            engine.execute(f"SET join = {mode}")
+            times[mode], answer = bench.timed(engine, sql)
+        engine.execute("SET join = auto")
+        best = min(times.values())
+        row = {"outer_rows": outer, "joined": answer[0][0], "hash_ms": times["hash"], "index_ms": times["index"],
+               "best": "index" if times["index"] < times["hash"] else "hash", "planner": {}}
+        for name in ("first guess", "measured lookup cost and histograms"):
+            configure(engine, name)
+            chose = "index" if engine.explain(sql)[1].startswith("INDEX JOIN") else "hash"
+            row["planner"][name] = {"chose": chose, "regret": times[chose] / best}
+        rows.append(row)
+        print({k: v for k, v in row.items() if k != "planner"}, {n: (p["chose"], round(p["regret"], 1)) for n, p in row["planner"].items()}, flush=True)
+    return rows
