@@ -37,3 +37,32 @@ CONFIGURATIONS = {
     "measured lookup cost": (30, "off"),
     "measured lookup cost and histograms": (30, "on"),
 }
+
+
+def configure(engine, name):
+    cost, histograms = CONFIGURATIONS[name]
+    engine.execute(f"SET lookup_cost = {cost}")
+    engine.execute(f"SET histograms = {histograms}")
+
+
+def access(engine, column, limits):
+    rows = []
+    for limit in limits:
+        sql = f"SELECT COUNT(*), SUM(w) FROM t WHERE {column} < {limit}"
+        times = {}
+        for mode in ("scan", "index"):
+            engine.execute(f"SET plan = {mode}")
+            times[mode], answer = bench.timed(engine, sql)
+        engine.execute("SET plan = auto")
+        best = min(times.values())
+        row = {"limit": limit, "matched": answer[0][0], "fraction": answer[0][0] / ROWS, "scan_ms": times["scan"], "index_ms": times["index"],
+               "best": "index" if times["index"] < times["scan"] else "scan", "planner": {}}
+        for name in CONFIGURATIONS:
+            configure(engine, name)
+            plan = engine.explain(sql)[0]
+            chose = "index" if plan.startswith("SEARCH") else "scan"
+            # The planner's choice is one of the two plans just timed; its cost is that plan's time.
+            row["planner"][name] = {"chose": chose, "estimated_rows": float(plan.split("(~")[1].split(" ")[0]), "regret": times[chose] / best}
+        rows.append(row)
+        print({k: v for k, v in row.items() if k != "planner"}, {n: (p["chose"], p["estimated_rows"], round(p["regret"], 1)) for n, p in row["planner"].items()}, flush=True)
+    return rows
