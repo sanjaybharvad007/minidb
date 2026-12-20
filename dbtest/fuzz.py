@@ -265,3 +265,17 @@ class Report:
     both_refused: int = 0
     by_kind: dict = field(default_factory=dict)
     mismatches: list = field(default_factory=list)
+
+
+def run(seed: int, path, statements: int = 300, defect: str | None = None, restart_every: int = 0) -> Report:
+    """One random workload on both engines. Any difference is recorded in the report's `mismatches`.
+
+    With `restart_every`, minidb is closed and reopened that often, so that what is compared has also
+    been through the log, a checkpoint and recovery.
+    """
+    generator = Generator(seed)
+    rng = random.Random(seed * 7919 + 1)
+    reference = sqlite3.connect(":memory:", isolation_level=None)
+    engine = Engine(path, cache_pages=rng.choice([24, 200, 2000]), defect=defect)
+    report = Report()
+    in_transaction = False
