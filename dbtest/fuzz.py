@@ -116,3 +116,26 @@ class Generator:
         self.tables.append(TableSpec(name, columns))
         body = ", ".join(f"{n} {k}{' PRIMARY KEY' if i == 0 else ''}" for i, (n, k) in enumerate(columns))
         return f"CREATE TABLE {name} ({body})"
+
+    def create_index(self) -> str | None:
+        table = self.rng.choice(self.tables)
+        free = [n for n, _ in table.columns[1:] if n not in table.indexed]
+        if not free:
+            return None
+        column = self.rng.choice(free)
+        table.indexed.add(column)
+        self.index_count += 1
+        return f"CREATE INDEX ix{self.index_count} ON {table.name}({column})"
+
+    def insert(self) -> str:
+        r = self.rng
+        table = r.choice(self.tables)
+        rows = []
+        for _ in range(r.choice([1, 1, 3, 8, 20])):
+            if r.random() < 0.04 and table.next_id > 1:
+                row_id = r.randint(1, table.next_id - 1)        # usually a duplicate key: both must refuse
+            else:
+                row_id = table.next_id
+                table.next_id += r.choice([1, 1, 1, 2, 5])
+            rows.append("(" + ", ".join([str(row_id)] + [self.value(k) for _, k in table.columns[1:]]) + ")")
+        return f"INSERT INTO {table.name} VALUES {', '.join(rows)}"
