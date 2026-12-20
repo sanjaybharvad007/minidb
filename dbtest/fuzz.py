@@ -202,3 +202,37 @@ class Generator:
                 return sql + " ORDER BY " + ", ".join(f"{i + 1}{r.choice(['', ' DESC'])}" for i in range(len(groups))), True
             return sql, False
         return f"SELECT {', '.join(aggregates)} FROM {table.name}{where}", True
+
+    def join_select(self) -> tuple[str, bool]:
+        r = self.rng
+        count = 3 if len(self.tables) >= 3 and r.random() < 0.3 else 2
+        tables = r.sample(self.tables, count)
+        aliases = ["x", "y", "z"][:count]
+        parts = [f"{tables[0].name} {aliases[0]}"]
+        for i in range(1, count):
+            left = r.randrange(i)
+            left_column = self.column(tables[left], "INTEGER", aliases[left])
+            right_column = f"{aliases[i]}.id" if r.random() < 0.5 else self.column(tables[i], "INTEGER", aliases[i])
+            on = f"{left_column} = {right_column}"
+            if r.random() < 0.2:
+                on = f"{right_column} = {left_column}"
+            if r.random() < 0.25:
+                on += f" AND {self.condition(tables[i], aliases[i], 1)}"
+            if r.random() < 0.08:
+                on = f"{left_column} < {right_column} AND {aliases[i]}.id < 6 AND {aliases[left]}.id < 6"   # no equality: nested loop
+            parts.append(f"JOIN {tables[i].name} {aliases[i]} ON {on}")
+        where = []
+        for table, alias in zip(tables, aliases):
+            if r.random() < 0.4:
+                where.append(self.condition(table, alias, 1))
+        where_sql = f" WHERE {' AND '.join(where)}" if where else ""
+        if r.random() < 0.3:
+            group = self.column(tables[0], None, aliases[0])
+            numeric = self.column(tables[-1], "INTEGER", aliases[-1])
+            return f"SELECT {group}, COUNT(*), SUM({numeric}) FROM {' '.join(parts)}{where_sql} GROUP BY {group}", False
+        items = [self.column(t, None, a) for t, a in zip(tables, aliases) for _ in range(r.randint(1, 2))]
+        sql = f"SELECT {', '.join(items)} FROM {' '.join(parts)}{where_sql}"
+        if r.random() < 0.4:
+            sql += " ORDER BY " + ", ".join(f"{a}.id" for a in aliases) + (f" LIMIT {r.randint(1, 15)}" if r.random() < 0.5 else "")
+            return sql, True
+        return sql, False
