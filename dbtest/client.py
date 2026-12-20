@@ -53,3 +53,24 @@ class Engine:
             self.process.wait()
             raise EngineDied(f"exit status {self.process.returncode}")
         return json.loads(answer)
+
+    def execute(self, sql: str) -> dict:
+        answer = self.send(sql)
+        if not answer["ok"]:
+            raise SqlError(answer["error"])
+        return answer
+
+    def rows(self, sql: str) -> list[list]:
+        return self.execute(sql)["rows"]
+
+    def explain(self, sql: str) -> list[str]:
+        return [row[0] for row in self.rows("EXPLAIN " + sql)]
+
+    def stats(self) -> dict:
+        return self.send(".stats")
+
+    def check(self) -> list[str]:
+        answer = self.send(".check")
+        if not answer["ok"]:
+            raise SqlError(answer["error"])
+        return answer["report"]
