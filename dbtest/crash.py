@@ -59,3 +59,33 @@ class Progress:
         self.setup_acknowledged = False
         self.acknowledged = 0       # transfers whose COMMIT returned ok
         self.attempted = 0          # transfers whose COMMIT was sent
+
+
+def workload(engine: Engine, plan: list[Transfer], progress: Progress, checkpoint_every: int = 0) -> None:
+    """Runs setup (if needed) and the transfers not yet attempted. Raises EngineDied when the engine dies."""
+    if not progress.setup_acknowledged:
+        tables = engine.send("SELECT COUNT(*) FROM accounts")
+        if not tables["ok"]:
+            for statement in SETUP:
+                engine.execute(statement)
+        progress.setup_acknowledged = True
+    # A client that comes back after a crash does not know whether its last COMMIT took effect:
+    # it asks the database how far the ledger got and continues from there.
+    done = engine.rows("SELECT COUNT(*) FROM ledger")[0][0]
+    if done < progress.acknowledged:
+        raise Violation(f"durable: {progress.acknowledged} transfers were acknowledged but the ledger has {done}")
+    if done > progress.attempted:
+        raise Violation("exact: the ledger holds transfers that were never attempted")
+    progress.acknowledged = progress.attempted = done
+    for transfer in plan[done:]:
+        engine.execute("BEGIN")
+        engine.execute(f"UPDATE accounts SET balance = balance - {transfer.amount} WHERE id = {transfer.source}")
+        engine.execute(f"UPDATE accounts SET balance = balance + {transfer.amount} WHERE id = {transfer.target}")
+        # A long note makes ledger rows large, so that the ledger's tree splits within a short test.
+        note = f"transfer {transfer.number} " + "x" * 300
+        engine.execute(f"INSERT INTO ledger VALUES ({transfer.number}, {transfer.source}, {transfer.target}, {transfer.amount}, '{note}')")
+        progress.attempted = transfer.number
+        engine.execute("COMMIT")
+        progress.acknowledged = transfer.number
+        if checkpoint_every and transfer.number % checkpoint_every == 0:
+            engine.execute("CHECKPOINT")
