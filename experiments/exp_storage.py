@@ -91,3 +91,58 @@ def recovery(root):
                      "open_after_checkpoint_ms": after, "rows": next_id - 1, "found": count[0][0]})
         print(rows[-1], flush=True)
     return rows
+
+
+def against_sqlite(root):
+    rng = random.Random(2)
+    data = [(i, rng.randrange(1000), rng.randrange(100), "p" * 40) for i in range(1, 100_001)]
+    lookups = [rng.randrange(1, 100_001) for _ in range(5000)]
+    out = {}
+    # SQLite, in this process, with its default journal and synchronous settings on a file.
+    path = root / "sqlite.db"
+    remove(path)
+    con = sqlite3.connect(path, isolation_level=None)
+    con.execute("CREATE TABLE t (id INTEGER PRIMARY KEY, v INTEGER, w INTEGER, pad TEXT)")
+    begin = time.perf_counter()
+    con.execute("BEGIN")
+    con.executemany("INSERT INTO t VALUES (?, ?, ?, ?)", data)
+    con.execute("COMMIT")
+    out["sqlite_load_s"] = time.perf_counter() - begin
+    samples = []
+    for _ in range(5):
+        begin = time.perf_counter()
+        expected = con.execute("SELECT v % 10, COUNT(*), SUM(w) FROM t WHERE w < 50 GROUP BY v % 10 ORDER BY 1").fetchall()
+        samples.append((time.perf_counter() - begin) * 1000)
+    out["sqlite_scan_ms"] = statistics.median(samples)
+    begin = time.perf_counter()
+    for key in lookups:
+        con.execute(f"SELECT w FROM t WHERE id = {key}").fetchall()
+    out["sqlite_lookup_us"] = (time.perf_counter() - begin) / len(lookups) * 1e6
+    con.close()
+
+    path = root / "mini.db"
+    remove(path)
+    with Engine(path, cache_pages=20000) as engine:
+        engine.execute("CREATE TABLE t (id INTEGER PRIMARY KEY, v INTEGER, w INTEGER, pad TEXT)")
+        out["minidb_load_s"] = bench.load(engine, "t", (f"({i}, {v}, {w}, '{pad}')" for i, v, w, pad in data))
+        out["minidb_scan_ms"], got = bench.timed(engine, "SELECT v % 10, COUNT(*), SUM(w) FROM t WHERE w < 50 GROUP BY v % 10 ORDER BY 1")
+        out["same_answer"] = got == [list(row) for row in expected]
+        begin = time.perf_counter()
+        for key in lookups:
+            engine.rows(f"SELECT w FROM t WHERE id = {key}")
+        out["minidb_lookup_us"] = (time.perf_counter() - begin) / len(lookups) * 1e6
+        engine.execute("CHECKPOINT")
+    # The page cache: the same lookups on a freshly opened database with caches of different sizes.
+    cache = []
+    for pages in (16, 64, 256, 1024, 4096):
+        with Engine(path, cache_pages=pages) as engine:
+            begin = time.perf_counter()
+            for key in lookups:
+                engine.rows(f"SELECT w FROM t WHERE id = {key}")
+            seconds = time.perf_counter() - begin
+            stats = engine.stats()
+        cache.append({"cache_pages": pages, "database_pages": stats["pages"], "lookup_us": seconds / len(lookups) * 1e6,
+                      "miss_rate": stats["cache_misses"] / (stats["cache_misses"] + stats["cache_hits"])})
+        print(cache[-1], flush=True)
+    print(out, flush=True)
+    return {"comparison": out, "cache": cache}
