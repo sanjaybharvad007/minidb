@@ -134,3 +134,13 @@ def verify(path, plan: list[Transfer], progress: Progress, defect: str | None = 
         return None
     finally:
         engine.close()
+
+
+def count_operations(path, plan: list[Transfer], checkpoint_every: int = 0, auto_checkpoint: int = 0) -> int:
+    """The number of write, sync and truncate operations the whole workload performs when nothing fails."""
+    remove(path)
+    with Engine(path) as engine:
+        if auto_checkpoint:
+            engine.execute(f"SET checkpoint_frames = {auto_checkpoint}")
+        workload(engine, plan, Progress(), checkpoint_every)
+        return engine.send(".ops")["ops"]
