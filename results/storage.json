@@ -1,0 +1,173 @@
+{
+ "fill": [
+  {
+   "order": "ascending",
+   "split": "uneven at the right edge",
+   "fill_percent": 100,
+   "pages": 2337,
+   "megabytes": 9.572352,
+   "rows_per_second": 61564.12703580598
+  },
+  {
+   "order": "ascending",
+   "split": "always in half",
+   "fill_percent": 49,
+   "pages": 4796,
+   "megabytes": 19.644416,
+   "rows_per_second": 43644.42296789789
+  },
+  {
+   "order": "random",
+   "split": "uneven at the right edge",
+   "fill_percent": 70,
+   "pages": 3362,
+   "megabytes": 13.770752,
+   "rows_per_second": 46297.64977381066
+  },
+  {
+   "order": "random",
+   "split": "always in half",
+   "fill_percent": 70,
+   "pages": 3362,
+   "megabytes": 13.770752,
+   "rows_per_second": 46775.86791774569
+  }
+ ],
+ "commits": [
+  {
+   "fsync": true,
+   "rows_per_transaction": 1,
+   "rows_per_second": 6445.954062534748,
+   "transactions_per_second": 6445.954062534748,
+   "log_pages_per_row": 1.024
+  },
+  {
+   "fsync": true,
+   "rows_per_transaction": 10,
+   "rows_per_second": 36816.99955773085,
+   "transactions_per_second": 3681.699955773085,
+   "log_pages_per_row": 0.124
+  },
+  {
+   "fsync": true,
+   "rows_per_transaction": 100,
+   "rows_per_second": 90577.99129502455,
+   "transactions_per_second": 905.7799129502455,
+   "log_pages_per_row": 0.033
+  },
+  {
+   "fsync": true,
+   "rows_per_transaction": 1000,
+   "rows_per_second": 139701.1248102552,
+   "transactions_per_second": 139.70112481025518,
+   "log_pages_per_row": 0.015
+  },
+  {
+   "fsync": false,
+   "rows_per_transaction": 1,
+   "rows_per_second": 18383.05954008923,
+   "transactions_per_second": 18383.05954008923,
+   "log_pages_per_row": 1.024
+  },
+  {
+   "fsync": false,
+   "rows_per_transaction": 10,
+   "rows_per_second": 68588.05588229852,
+   "transactions_per_second": 6858.805588229851,
+   "log_pages_per_row": 0.124
+  },
+  {
+   "fsync": false,
+   "rows_per_transaction": 100,
+   "rows_per_second": 101088.05623855443,
+   "transactions_per_second": 1010.8805623855444,
+   "log_pages_per_row": 0.033
+  },
+  {
+   "fsync": false,
+   "rows_per_transaction": 1000,
+   "rows_per_second": 144074.8324727735,
+   "transactions_per_second": 144.0748324727735,
+   "log_pages_per_row": 0.015
+  }
+ ],
+ "recovery": [
+  {
+   "log_frames": 203,
+   "log_megabytes": 0.83636,
+   "open_ms": 2.663346999725036,
+   "checkpoint_ms": 3.6390499999470194,
+   "open_after_checkpoint_ms": 1.5208130007522414,
+   "rows": 4600,
+   "found": 1
+  },
+  {
+   "log_frames": 1004,
+   "log_megabytes": 4.13648,
+   "open_ms": 6.792686000153481,
+   "checkpoint_ms": 11.239596999985224,
+   "open_after_checkpoint_ms": 1.5916689999357914,
+   "rows": 23000,
+   "found": 1
+  },
+  {
+   "log_frames": 5004,
+   "log_megabytes": 20.61648,
+   "open_ms": 28.917050999552885,
+   "checkpoint_ms": 53.78864700014674,
+   "open_after_checkpoint_ms": 1.975948000108474,
+   "rows": 114800,
+   "found": 1
+  },
+  {
+   "log_frames": 20006,
+   "log_megabytes": 82.42472,
+   "open_ms": 107.02490899984696,
+   "checkpoint_ms": 199.9340789998314,
+   "open_after_checkpoint_ms": 2.0030279993079603,
+   "rows": 459200,
+   "found": 1
+  }
+ ],
+ "comparison": {
+  "sqlite_load_s": 0.04731595700013713,
+  "sqlite_scan_ms": 11.730897999768786,
+  "sqlite_lookup_us": 5.508025800008909,
+  "minidb_load_s": 1.5860728089992335,
+  "minidb_scan_ms": 23.498214000028383,
+  "same_answer": true,
+  "minidb_lookup_us": 57.52932300001703
+ },
+ "cache": [
+  {
+   "cache_pages": 16,
+   "database_pages": 2095,
+   "lookup_us": 57.29279539991694,
+   "miss_rate": 0.41323911739217384
+  },
+  {
+   "cache_pages": 64,
+   "database_pages": 2095,
+   "lookup_us": 57.90060099989205,
+   "miss_rate": 0.32784481034597696
+  },
+  {
+   "cache_pages": 256,
+   "database_pages": 2095,
+   "lookup_us": 61.19069719989057,
+   "miss_rate": 0.29304713019132056
+  },
+  {
+   "cache_pages": 1024,
+   "database_pages": 2095,
+   "lookup_us": 58.683451199976844,
+   "miss_rate": 0.18085460969268716
+  },
+  {
+   "cache_pages": 4096,
+   "database_pages": 2095,
+   "lookup_us": 57.56557320000866,
+   "miss_rate": 0.12772481834544364
+  }
+ ]
+}
