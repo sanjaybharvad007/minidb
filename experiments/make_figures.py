@@ -19,3 +19,23 @@ def finish(fig, name):
     fig.savefig(FIGURES / name)
     plt.close(fig)
     print("wrote", name)
+
+
+def title(ax, text):
+    ax.set_title(text, loc="left", color=INK, fontsize=10.5)
+
+
+def crash_defects():
+    data = load("crash")
+    rows = [("correct engine", 0, data["correct"][0]["runs"])] + [(d["defect"], d["violations"], d["runs"]) for d in data["defects"]]
+    fig, ax = plt.subplots(figsize=(6.6, 3.4))
+    names = [r[0] for r in rows][::-1]
+    shares = [100 * r[1] / r[2] for r in rows][::-1]
+    ax.barh(names, shares, color=[BLUE if n == "correct engine" else ORANGE for n in names], height=0.6)
+    for y, (share, row) in enumerate(zip(shares, rows[::-1])):
+        ax.text(share + 1.2, y, f"{row[1]} of {row[2]}", va="center", color=INK, fontsize=9)
+    ax.set_xlim(0, 100)
+    ax.grid(axis="y", visible=False)
+    ax.set_xlabel("crash points at which recovery broke a property, %")
+    title(ax, "Crash at every write, four seeds each: what each planted defect costs")
+    finish(fig, "crash_defects.png")
