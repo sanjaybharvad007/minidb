@@ -93,3 +93,37 @@ def joins():
     ax.set_ylabel("query time, ms")
     title(ax, "Joining orders to 20,000 customers")
     finish(fig, "joins.png")
+
+
+def fill():
+    rows = load("storage")["fill"]
+    fig, ax = plt.subplots(figsize=(5.8, 3.4))
+    for offset, split, color, label in ((-0.2, "always in half", ORANGE, "always split in half"), (0.2, "uneven at the right edge", BLUE, "uneven split at the right edge")):
+        values = [next(r for r in rows if r["order"] == order and r["split"] == split) for order in ("ascending", "random")]
+        xs = [i + offset for i in range(2)]
+        ax.bar(xs, [v["fill_percent"] for v in values], width=0.36, color=color, label=label)
+        for x, v in zip(xs, values):
+            ax.text(x, v["fill_percent"] + 2, f"{v['fill_percent']}%\n{v['megabytes']:.1f} MB", ha="center", color=INK, fontsize=8.5)
+    ax.set_xticks(range(2), ["keys inserted in ascending order", "keys inserted in random order"])
+    ax.set_ylim(0, 135)
+    ax.set_yticks([0, 25, 50, 75, 100])
+    ax.set_ylabel("how full the table's pages are, %")
+    ax.grid(axis="x", visible=False)
+    ax.legend(loc="upper right")
+    title(ax, "100,000 rows: page fill and file size")
+    finish(fig, "fill.png")
+
+
+def commits():
+    rows = load("storage")["commits"]
+    fig, ax = plt.subplots(figsize=(6.0, 3.5))
+    for sync, color, label in ((True, BLUE, "fsync at every commit"), (False, ORANGE, "no fsync")):
+        series = [r for r in rows if r["fsync"] == sync]
+        ax.plot([r["rows_per_transaction"] for r in series], [r["rows_per_second"] / 1000 for r in series], color=color, lw=2, marker="o", ms=6, label=label)
+    ax.set_xscale("log")
+    ax.set_ylim(0, 165)
+    ax.set_xlabel("rows per transaction")
+    ax.set_ylabel("thousand rows inserted per second")
+    ax.legend(loc="lower right")
+    title(ax, "What a commit costs")
+    finish(fig, "commits.png")
