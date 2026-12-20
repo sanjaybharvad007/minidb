@@ -321,3 +321,45 @@ make results      # about 12 minutes
 Or one script at a time from `experiments/`: `exp_fuzz.py` (finding 1), `exp_crash.py` (2, 3),
 `exp_planner.py` (4, 5, 6), `exp_storage.py` (7 to 10), `make_figures.py`. Each writes a JSON file in
 `results/`. The fuzz and crash experiments are seeded and repeat exactly; timings will differ.
+
+## Repository layout
+
+```
+engine/src/vfs.rs        files, and the crash model
+engine/src/pager.rs      page cache, write-ahead log, commit, checkpoint, recovery
+engine/src/btree.rs      the tree, its splits and its structural check
+engine/src/value.rs      values, row encoding, order-preserving key encoding
+engine/src/sql.rs        tokens, syntax tree, parser
+engine/src/expr.rs       expression evaluation, aggregates
+engine/src/catalog.rs    tables, indexes, statistics
+engine/src/plan.rs       bounds, selectivity, access path choice
+engine/src/exec.rs       binding, joins, grouping, ordering, writes, verification
+engine/src/main.rs       the command-line program
+engine/tests/storage.rs  the tree and the pager against simple models
+dbtest/client.py         start the engine and talk to it
+dbtest/fuzz.py           differential testing against SQLite
+dbtest/crash.py          crash testing with the bank workload
+experiments/             one script per group of findings, and the figures
+results/                 JSON and PNG from the runs reported above
+docs/                    storage, SQL, planner, testing
+```
+
+## Testing
+
+| Suite | Tests | What it covers |
+|---|---|---|
+| `cargo test`, unit | 24 | parser and its errors, three-valued logic, arithmetic, aggregates, value and key encodings, bounds, selectivity, histograms, plan choice |
+| `cargo test`, `tests/storage.rs` | 9 | tree against a sorted map over 30,000 operations, scans, large entries, reopen, rollback, checkpoint, a damaged log, a 16-page cache, page fill |
+| `tests/test_sql.py` | 23 | statements, NULL, grouping, joins under every plan, index maintenance, transactions, failed statements, errors, restart, `kill -9` |
+| `tests/test_planner.py` | 5 | what `EXPLAIN` says and that it follows the statistics |
+| `tests/test_fuzz_and_crash.py` | 19 | six workloads against SQLite; a crash at every operation; double crashes; every planted bug found |
+
+## References
+
+- C. Mohan et al. ARIES: A Transaction Recovery Method Supporting Fine-Granularity Locking and Partial Rollbacks Using Write-Ahead Logging. ACM TODS, 1992.
+- SQLite documentation: Write-Ahead Logging; the file format; the query planner. The log design here follows SQLite's.
+- P. Selinger et al. Access Path Selection in a Relational Database Management System. SIGMOD 1979.
+- D. Comer. The Ubiquitous B-Tree. ACM Computing Surveys, 1979.
+- T. Pillai et al. All File Systems Are Not Created Equal: On the Complexity of Crafting Crash-Consistent Applications. OSDI 2014.
+- W. McKeeman. Differential Testing for Software. Digital Technical Journal, 1998.
+- MIT 6.5830 Database Systems, whose labs this resembles in scope. No code from it is used.
