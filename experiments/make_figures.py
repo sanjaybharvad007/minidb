@@ -76,3 +76,20 @@ def skew():
     ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.2), ncol=3, fontsize=9, columnspacing=1.2)
     title(ax, "Skewed data: how much slower than the better plan")
     finish(fig, "skew.png")
+
+
+def joins():
+    rows = load("planner")["joins"]
+    fig, ax = plt.subplots(figsize=(6.2, 3.7))
+    xs = [r["outer_rows"] for r in rows]
+    ax.plot(xs, [r["hash_ms"] for r in rows], color=BLUE, lw=2, marker="o", ms=6)
+    ax.plot(xs, [r["index_ms"] for r in rows], color=ORANGE, lw=2, marker="o", ms=6)
+    ax.text(xs[0], rows[0]["hash_ms"] * 1.6, "hash join", color=BLUE, ha="left")
+    ax.text(25, 0.2, "index join", color=ORANGE, ha="left")
+    ax.set_xscale("log")
+    ax.set_yscale("log")
+    ax.set_ylim(0.1, 20000)
+    ax.set_xlabel("rows on the outer side of the join")
+    ax.set_ylabel("query time, ms")
+    title(ax, "Joining orders to 20,000 customers")
+    finish(fig, "joins.png")
