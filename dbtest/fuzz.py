@@ -236,3 +236,32 @@ class Generator:
             sql += " ORDER BY " + ", ".join(f"{a}.id" for a in aliases) + (f" LIMIT {r.randint(1, 15)}" if r.random() < 0.5 else "")
             return sql, True
         return sql, False
+
+
+def same_value(a, b) -> bool:
+    if isinstance(a, float) or isinstance(b, float):
+        if not (isinstance(a, float) and isinstance(b, float)):
+            return False      # 2 and 2.0 are different answers
+        return math.isclose(a, b, rel_tol=1e-9, abs_tol=1e-9)
+    return type(a) is type(b) and a == b
+
+
+def same_rows(a: list, b: list, ordered: bool) -> bool:
+    if len(a) != len(b):
+        return False
+    if not ordered:
+        # Exact values, not rounded ones: with a rounded key two nearly equal numbers tie, and the two
+        # lists can then put them in different orders although they hold the same rows.
+        key = lambda row: [(0, 0, "") if v is None else (2, 0, v) if isinstance(v, str) else (1, v, "") for v in row]
+        a, b = sorted(a, key=key), sorted(b, key=key)
+    return all(len(x) == len(y) and all(same_value(p, q) for p, q in zip(x, y)) for x, y in zip(a, b))
+
+
+@dataclass
+class Report:
+    statements: int = 0
+    selects: int = 0
+    rows_compared: int = 0
+    both_refused: int = 0
+    by_kind: dict = field(default_factory=dict)
+    mismatches: list = field(default_factory=list)
