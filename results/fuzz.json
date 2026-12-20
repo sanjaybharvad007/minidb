@@ -1,0 +1,55 @@
+{
+ "clean": {
+  "workloads": 2000,
+  "statements": 576704,
+  "selects": 305263,
+  "rows_compared": 2694748,
+  "both_refused": 7798,
+  "by_kind": {
+   "create table": 4999,
+   "insert": 120682,
+   "select": 305263,
+   "delete": 35671,
+   "update": 59696,
+   "transaction": 37046,
+   "create index": 13347
+  },
+  "with_mismatch": 0,
+  "examples": [],
+  "seconds": 108.20630478858948
+ },
+ "defects": [
+  {
+   "defect": "join-first",
+   "meaning": "a hash join returns one match per key instead of all",
+   "workloads": 100,
+   "found_in": 78,
+   "first_seed": 0,
+   "example": "SELECT x.id, y.e, y.e FROM t1 x JOIN t0 y ON x.d = y.b"
+  },
+  {
+   "defect": "stale-index",
+   "meaning": "UPDATE does not maintain secondary indexes",
+   "workloads": 100,
+   "found_in": 36,
+   "first_seed": 1,
+   "example": "SELECT id, id FROM t0 WHERE b < 16.0 ORDER BY id DESC"
+  },
+  {
+   "defect": "and-null",
+   "meaning": "NULL AND false evaluates to NULL instead of false",
+   "workloads": 100,
+   "found_in": 21,
+   "first_seed": 0,
+   "example": "SELECT b, id, (b / (d + c)), id FROM t1 WHERE NOT (ABS(ABS(b / d) / id) <= 7.5 AND (c / c) = 13)"
+  },
+  {
+   "defect": "between-exclusive",
+   "meaning": "an index range scan drops the rows at its two end points",
+   "workloads": 100,
+   "found_in": 46,
+   "first_seed": 0,
+   "example": "SELECT id, id, c FROM t1 ORDER BY id, id, id DESC"
+  }
+ ]
+}
