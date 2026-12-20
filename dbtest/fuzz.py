@@ -179,3 +179,26 @@ class Generator:
                 sql += f" LIMIT {r.randint(0, 12)}"
             return sql, True
         return sql, False
+
+    def aggregate_select(self, table: TableSpec, where: str) -> tuple[str, bool]:
+        r = self.rng
+        aggregates = []
+        for _ in range(r.randint(1, 3)):
+            function = r.choice(["COUNT", "SUM", "AVG", "MIN", "MAX", "COUNT(*)"])
+            if function == "COUNT(*)":
+                aggregates.append(function)
+            elif function in ("SUM", "AVG"):
+                numeric = self.column(table, r.choice(["INTEGER", "REAL"])) or "id"
+                aggregates.append(f"{function}({numeric})")
+            else:
+                aggregates.append(f"{function}({self.column(table)})")
+        if r.random() < 0.3:
+            aggregates[0] = f"{aggregates[0]} + 1" if "MIN" not in aggregates[0] and "MAX" not in aggregates[0] else aggregates[0]
+        if r.random() < 0.6:
+            groups = list(dict.fromkeys(self.column(table) for _ in range(r.randint(1, 2))))
+            sql = f"SELECT {', '.join(groups + aggregates)} FROM {table.name}{where} GROUP BY {', '.join(groups)}"
+            if r.random() < 0.4:
+                # Group columns are unique per row of the result, so ordering by all of them is a total order.
+                return sql + " ORDER BY " + ", ".join(f"{i + 1}{r.choice(['', ' DESC'])}" for i in range(len(groups))), True
+            return sql, False
+        return f"SELECT {', '.join(aggregates)} FROM {table.name}{where}", True
