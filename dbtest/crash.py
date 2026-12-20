@@ -18,3 +18,31 @@ from .client import Engine, EngineDied, SqlError, remove
 
 ACCOUNTS = 40
 START_BALANCE = 1000
+
+
+@dataclass
+class Transfer:
+    number: int
+    source: int
+    target: int
+    amount: int
+
+
+def transfers(count: int, seed: int) -> list[Transfer]:
+    rng = random.Random(seed)
+    out = []
+    for number in range(1, count + 1):
+        source, target = rng.sample(range(1, ACCOUNTS + 1), 2)
+        out.append(Transfer(number, source, target, rng.randint(1, 50)))
+    return out
+
+
+SETUP = [
+    "BEGIN",
+    "CREATE TABLE accounts (id INTEGER PRIMARY KEY, balance INTEGER, owner TEXT)",
+    "CREATE TABLE ledger (id INTEGER PRIMARY KEY, source INTEGER, target INTEGER, amount INTEGER, note TEXT)",
+    "INSERT INTO accounts VALUES " + ", ".join(f"({i}, {START_BALANCE}, 'owner {i}')" for i in range(1, ACCOUNTS + 1)),
+    "CREATE INDEX ledger_source ON ledger(source)",
+    "CREATE INDEX accounts_balance ON accounts(balance)",
+    "COMMIT",
+]
