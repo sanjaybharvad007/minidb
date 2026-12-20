@@ -36,3 +36,24 @@ def fill(root):
                          "megabytes": os.path.getsize(path) / 1e6, "rows_per_second": 100_000 / seconds})
             print(rows[-1], flush=True)
     return rows
+
+
+def commits(root):
+    rows = []
+    total = 2000
+    for sync in (True, False):
+        for batch in (1, 10, 100, 1000):
+            path = root / "commit.db"
+            remove(path)
+            with Engine(path, sync=sync) as engine:
+                engine.execute("CREATE TABLE t (id INTEGER PRIMARY KEY, v INTEGER, pad TEXT)")
+                begin = time.perf_counter()
+                for start in range(0, total, batch):
+                    values = ", ".join(f"({i}, {i % 13}, 'payload {i}')" for i in range(start, start + batch))
+                    engine.execute(f"INSERT INTO t VALUES {values}")      # one statement, one transaction
+                seconds = time.perf_counter() - begin
+                frames = engine.stats()["frames_written"]
+            rows.append({"fsync": sync, "rows_per_transaction": batch, "rows_per_second": total / seconds, "transactions_per_second": total / batch / seconds,
+                         "log_pages_per_row": frames / total})
+            print(rows[-1], flush=True)
+    return rows
