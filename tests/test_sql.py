@@ -11,3 +11,18 @@ def test_create_insert_select(db):
     assert answer["columns"] == ["id", "name", "score"]
     assert answer["rows"] == [[1, "ada", 9.5], [2, "bob", None], [3, "cy", 7.0]]
     assert isinstance(answer["rows"][2][2], float), "an integer stored in a REAL column comes back as a real"
+
+
+def test_where_uses_three_valued_logic(db):
+    db.execute("CREATE TABLE t (id INTEGER PRIMARY KEY, v INTEGER)")
+    db.execute("INSERT INTO t VALUES (1, 5), (2, NULL), (3, 9)")
+    assert db.rows("SELECT id FROM t WHERE v > 6") == [[3]]
+    assert db.rows("SELECT id FROM t WHERE NOT v > 6") == [[1]], "NULL is neither greater nor not greater"
+    assert db.rows("SELECT id FROM t WHERE v IS NULL") == [[2]]
+    assert db.rows("SELECT COUNT(*), COUNT(v), SUM(v), AVG(v), MIN(v), MAX(v) FROM t") == [[3, 2, 14, 7.0, 5, 9]]
+
+
+def test_aggregates_over_nothing(db):
+    db.execute("CREATE TABLE t (id INTEGER PRIMARY KEY, v INTEGER)")
+    assert db.rows("SELECT COUNT(*), SUM(v), MAX(v) FROM t") == [[0, None, None]]
+    assert db.rows("SELECT v, COUNT(*) FROM t GROUP BY v") == []
