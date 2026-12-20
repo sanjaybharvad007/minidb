@@ -65,3 +65,12 @@ def test_crash_tests_find_planted_storage_defects(path, plan, defect, properties
             violated.add(violation.split(":")[0])
     assert violated, f"{defect} went unnoticed"
     assert violated & properties, violated
+
+
+def test_verify_notices_missing_money(path, plan):
+    progress = crash.Progress()
+    from dbtest.client import Engine
+    with Engine(path) as engine:
+        crash.workload(engine, plan, progress)
+        engine.execute("UPDATE accounts SET balance = balance - 1 WHERE id = 1")
+    assert crash.verify(path, plan, progress).startswith("atomic")
