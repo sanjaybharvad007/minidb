@@ -89,3 +89,48 @@ def workload(engine: Engine, plan: list[Transfer], progress: Progress, checkpoin
         progress.acknowledged = transfer.number
         if checkpoint_every and transfer.number % checkpoint_every == 0:
             engine.execute("CHECKPOINT")
+
+
+def verify(path, plan: list[Transfer], progress: Progress, defect: str | None = None) -> str | None:
+    """Reopens the database without faults and returns the first violated property, or None."""
+    try:
+        engine = Engine(path, defect=defect)
+    except Exception as error:      # the engine could not even start
+        return f"consistent: cannot open ({error})"
+    try:
+        try:
+            engine.check()
+        except SqlError as error:
+            return f"consistent: {error}"
+        except EngineDied as error:
+            return f"consistent: the engine died while checking ({error})"
+        try:
+            ledger = engine.rows("SELECT id, source, target, amount FROM ledger ORDER BY id")
+            balances = dict(engine.rows("SELECT id, balance FROM accounts ORDER BY id"))
+        except SqlError as error:
+            if "no such table" in str(error) and not progress.setup_acknowledged:
+                return None         # the crash came before setup was committed: an empty database is right
+            return f"durable: {error}" if "no such table" in str(error) else f"consistent: {error}"
+        except EngineDied as error:
+            return f"consistent: the engine died while reading ({error})"
+        if sum(balances.values()) != ACCOUNTS * START_BALANCE or len(balances) != ACCOUNTS:
+            return f"atomic: balances sum to {sum(balances.values())}, not {ACCOUNTS * START_BALANCE}"
+        if len(ledger) < progress.acknowledged:
+            return f"durable: {progress.acknowledged} transfers were acknowledged but the ledger has {len(ledger)}"
+        expected = [[t.number, t.source, t.target, t.amount] for t in plan[:len(ledger)]]
+        if ledger != expected or len(ledger) > progress.attempted:
+            return "exact: the ledger is not a prefix of the transfers attempted"
+        model = {i: START_BALANCE for i in range(1, ACCOUNTS + 1)}
+        for t in plan[:len(ledger)]:
+            model[t.source] -= t.amount
+            model[t.target] += t.amount
+        if balances != model:
+            return "exact: balances differ from replaying the ledger"
+        # The index must find the same rows as a scan.
+        by_index = engine.rows("SELECT COUNT(*) FROM ledger WHERE source = 1")
+        engine.execute("SET plan = scan")
+        if by_index != engine.rows("SELECT COUNT(*) FROM ledger WHERE source = 1"):
+            return "consistent: an index and a scan disagree"
+        return None
+    finally:
+        engine.close()
