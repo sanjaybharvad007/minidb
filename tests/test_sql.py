@@ -86,3 +86,24 @@ def test_a_failed_statement_changes_nothing(db):
     with pytest.raises(SqlError, match="NOT NULL"):
         db.execute("INSERT INTO t VALUES (NULL, 1)")
     assert db.rows("SELECT * FROM t") == [[1, 1]]
+
+
+@pytest.mark.parametrize("sql, message", [
+    ("SELECT nope FROM t", "no such column: nope"),
+    ("SELECT * FROM missing", "no such table: missing"),
+    ("SELECT t.id FROM t JOIN t ON 1 = 1", "used for two tables"),
+    ("SELECT id FROM t a JOIN t b ON a.id = b.id", "ambiguous column name: id"),
+    ("SELECT SUM(SUM(v)) FROM t", "misuse of aggregate"),
+    ("SELECT id FROM t WHERE COUNT(*) > 1", "misuse of aggregate"),
+    ("UPDATE t SET id = 5", "primary key cannot be updated"),
+    ("CREATE TABLE u (a INTEGER, b TEXT)", "exactly one INTEGER PRIMARY KEY"),
+    ("CREATE TABLE t (id INTEGER PRIMARY KEY)", "already exists"),
+    ("INSERT INTO t VALUES (1)", "has 2 columns but 1 values"),
+    ("SELECT id FROM t ORDER BY 3", "out of range"),
+    ("SELECT 9223372036854775807 + 1", "integer overflow"),
+])
+def test_errors(db, sql, message):
+    db.execute("CREATE TABLE t (id INTEGER PRIMARY KEY, v INTEGER)")
+    with pytest.raises(SqlError, match=message):
+        db.execute(sql)
+    assert db.rows("SELECT COUNT(*) FROM t") == [[0]], "the engine keeps working after an error"
