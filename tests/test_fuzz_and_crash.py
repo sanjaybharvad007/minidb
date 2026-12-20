@@ -48,3 +48,20 @@ def test_crashing_twice(path, plan):
     for i, (first, second) in enumerate([(total // 5, total // 2), (total // 2, 3), (total - 4, total // 3), (7, 9), (total // 3, total // 3)]):
         result = crash.crash_run(path, plan, first, seed=i, checkpoint_every=8, second_crash_at=second)
         assert result["violation"] is None, (first, second, result)
+
+
+@pytest.mark.parametrize("defect, properties", [
+    ("no-wal-sync", {"durable"}),
+    ("no-db-sync", {"consistent", "durable", "exact", "atomic"}),
+    ("truncate-first", {"consistent", "durable", "exact", "atomic"}),
+    ("commit-first", {"consistent", "durable", "exact", "atomic"}),
+])
+def test_crash_tests_find_planted_storage_defects(path, plan, defect, properties):
+    total = crash.count_operations(path, plan, checkpoint_every=8)
+    violated = set()
+    for point in range(1, total + 1):
+        violation = crash.crash_run(path, plan, point, seed=point, defect=defect, checkpoint_every=8)["violation"]
+        if violation:
+            violated.add(violation.split(":")[0])
+    assert violated, f"{defect} went unnoticed"
+    assert violated & properties, violated
