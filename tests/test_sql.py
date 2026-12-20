@@ -107,3 +107,19 @@ def test_errors(db, sql, message):
     with pytest.raises(SqlError, match=message):
         db.execute(sql)
     assert db.rows("SELECT COUNT(*) FROM t") == [[0]], "the engine keeps working after an error"
+
+
+def test_data_survives_restart_and_checkpoint(path):
+    with Engine(path) as db:
+        db.execute("CREATE TABLE t (id INTEGER PRIMARY KEY, v TEXT)")
+        db.execute("INSERT INTO t VALUES " + ", ".join(f"({i}, 'row {i}')" for i in range(1, 3001)))
+        db.execute("CREATE INDEX t_v ON t(v)")
+    with Engine(path) as db:
+        assert db.stats()["recovered_frames"] > 0
+        assert db.rows("SELECT COUNT(*), MAX(id) FROM t") == [[3000, 3000]]
+        db.execute("CHECKPOINT")
+        assert db.stats()["wal_frames"] == 0
+    with Engine(path) as db:
+        assert db.stats()["recovered_frames"] == 0
+        assert db.rows("SELECT id FROM t WHERE v = 'row 1234'") == [[1234]]
+        assert len(db.check()) == 3
