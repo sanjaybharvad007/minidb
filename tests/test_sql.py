@@ -72,3 +72,17 @@ def test_transactions(db):
     assert db.rows("SELECT * FROM t") == [[1, 1]]
     with pytest.raises(SqlError, match="no transaction is active"):
         db.execute("COMMIT")
+
+
+def test_a_failed_statement_changes_nothing(db):
+    db.execute("CREATE TABLE t (id INTEGER PRIMARY KEY, v INTEGER)")
+    db.execute("INSERT INTO t VALUES (1, 1)")
+    with pytest.raises(SqlError, match="UNIQUE constraint failed: t.id"):
+        db.execute("INSERT INTO t VALUES (2, 2), (3, 3), (1, 9)")
+    with pytest.raises(SqlError, match="UNIQUE"):
+        db.execute("INSERT INTO t VALUES (5, 5), (5, 6)")
+    with pytest.raises(SqlError, match="datatype mismatch"):
+        db.execute("INSERT INTO t VALUES (7, 'seven')")
+    with pytest.raises(SqlError, match="NOT NULL"):
+        db.execute("INSERT INTO t VALUES (NULL, 1)")
+    assert db.rows("SELECT * FROM t") == [[1, 1]]
