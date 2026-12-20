@@ -39,3 +39,49 @@ Everything ran on one Linux machine with two cores. Numbers are from those runs.
 9. [Repository layout](#repository-layout)
 10. [Testing](#testing)
 11. [References](#references)
+
+## Technologies
+
+All of these ran.
+
+| Technology | Used for | Where |
+|---|---|---|
+| Rust (standard library only) | the whole engine | `engine/src/` |
+| B+tree | tables and indexes | `engine/src/btree.rs` |
+| Write-ahead log, checkpoints, recovery | durability and atomicity | `engine/src/pager.rs` |
+| Fault-injecting file layer | crash simulation: lost and torn writes | `engine/src/vfs.rs` |
+| Recursive-descent parser | SQL | `engine/src/sql.rs` |
+| Three-valued logic, aggregates | expression evaluation | `engine/src/expr.rs` |
+| Cost model, equi-depth histograms | access path and join choice | `engine/src/plan.rs` |
+| Hash join, index nested-loop join | joins | `engine/src/exec.rs` |
+| Python 3 | test machines, experiments | `dbtest/`, `experiments/` |
+| SQLite (Python `sqlite3`) | reference for differential testing | `dbtest/fuzz.py` |
+| SQL | the language implemented, and a demo session | `sql/demo.sql` |
+| `cargo test`, pytest | tests | `engine/`, `tests/` |
+| matplotlib | figures | `experiments/make_figures.py` |
+| Make | build, test, results | `Makefile` |
+
+Written but **not run**: the GitHub Actions workflow in `.github/workflows/ci.yml`.
+
+## Quick start
+
+```bash
+pip install -r requirements.txt
+make build        # cargo build --release
+make test         # 33 Rust tests, 47 pytest tests
+engine/target/release/minidb /tmp/demo.db < sql/demo.sql
+```
+
+From Python:
+
+```python
+from dbtest.client import Engine
+
+with Engine("/tmp/shop.db") as db:
+    db.execute("CREATE TABLE t (id INTEGER PRIMARY KEY, v INTEGER, name TEXT)")
+    db.execute("INSERT INTO t VALUES (1, 10, 'a'), (2, 20, 'b'), (3, 20, NULL)")
+    db.execute("CREATE INDEX t_v ON t(v)")
+    db.execute("ANALYZE")
+    print(db.rows("SELECT v, COUNT(*) FROM t GROUP BY v ORDER BY v"))   # [[10, 1], [20, 2]]
+    print(db.explain("SELECT * FROM t WHERE v = 20"))
+```
