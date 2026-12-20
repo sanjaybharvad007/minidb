@@ -75,3 +75,44 @@ class Generator:
         if r.random() < 0.15:
             return f"ABS({left} {op} {right})", kind
         return f"({left} {op} {right})", kind
+
+    def condition(self, table: TableSpec, alias: str | None = None, depth: int = 0) -> str:
+        r = self.rng
+        choice = r.random()
+        if depth < 2 and choice < 0.25:
+            joiner = r.choice(["AND", "AND", "OR"])
+            return f"({self.condition(table, alias, depth + 1)} {joiner} {self.condition(table, alias, depth + 1)})"
+        if depth < 2 and choice < 0.3:
+            return f"NOT {self.condition(table, alias, depth + 1)}"
+        name, kind = r.choice(table.columns)
+        column = f"{alias}.{name}" if alias else name
+        choice = r.random()
+        if choice < 0.12:
+            return f"{column} IS {'NOT ' if r.random() < 0.5 else ''}NULL"
+        if choice < 0.24:
+            low, high = sorted([self.value(kind, 0), self.value(kind, 0)], key=lambda v: (len(v), v) if kind != "TEXT" else (0, v))
+            return f"{column} {'NOT ' if r.random() < 0.2 else ''}BETWEEN {low} AND {high}"
+        if choice < 0.34:
+            items = ", ".join(self.value(kind, 0.1) for _ in range(r.randint(1, 4)))
+            return f"{column} {'NOT ' if r.random() < 0.3 else ''}IN ({items})"
+        op = r.choice(["=", "=", "<", "<=", ">", ">=", "!="])
+        if kind != "TEXT" and r.random() < 0.3:
+            expression, _ = self.number(table, alias)
+            return f"{expression} {op} {self.value(r.choice(['INTEGER', 'REAL']), 0.05)}"
+        if kind == "INTEGER" and r.random() < 0.2:
+            return f"{column} {op} {self.value('REAL', 0)}"   # an integer column against a real literal
+        if r.random() < 0.15:
+            return f"{self.value(kind, 0)} {op} {column}"
+        return f"{column} {op} {self.value(kind, 0.03)}"
+
+    # -- statements --------------------------------------------------------------------------------
+
+    def create_table(self) -> str:
+        r = self.rng
+        name = f"t{len(self.tables)}"
+        columns = [("id", "INTEGER")]
+        for letter in "abcdefg"[: r.randint(2, 5)]:
+            columns.append((letter, r.choice(["INTEGER", "INTEGER", "REAL", "TEXT"])))
+        self.tables.append(TableSpec(name, columns))
+        body = ", ".join(f"{n} {k}{' PRIMARY KEY' if i == 0 else ''}" for i, (n, k) in enumerate(columns))
+        return f"CREATE TABLE {name} ({body})"
