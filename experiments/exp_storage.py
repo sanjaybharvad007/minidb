@@ -57,3 +57,37 @@ def commits(root):
                          "log_pages_per_row": frames / total})
             print(rows[-1], flush=True)
     return rows
+
+
+def recovery(root):
+    rows = []
+    for target in (200, 1000, 5000, 20000):
+        path = root / "recovery.db"
+        remove(path)
+        with Engine(path) as engine:
+            engine.execute("SET checkpoint_frames = 100000000")
+            engine.execute("CREATE TABLE t (id INTEGER PRIMARY KEY, v INTEGER, pad TEXT)")
+            next_id = 1
+            while engine.stats()["wal_frames"] < target:
+                engine.execute("INSERT INTO t VALUES " + ", ".join(f"({i}, {i % 13}, '{'p' * 100}')" for i in range(next_id, next_id + 200)))
+                next_id += 200
+            frames = engine.stats()["wal_frames"]
+        samples = []
+        for _ in range(5):
+            begin = time.perf_counter()
+            with Engine(path) as engine:
+                engine.execute("SET checkpoint_frames = 100000000")
+                count = engine.rows("SELECT COUNT(*) FROM t WHERE id = 1")
+            samples.append((time.perf_counter() - begin) * 1000)
+        with Engine(path) as engine:
+            begin = time.perf_counter()
+            engine.execute("CHECKPOINT")
+            checkpoint_ms = (time.perf_counter() - begin) * 1000
+        begin = time.perf_counter()
+        with Engine(path) as engine:
+            engine.rows("SELECT COUNT(*) FROM t WHERE id = 1")
+        after = (time.perf_counter() - begin) * 1000
+        rows.append({"log_frames": frames, "log_megabytes": frames * 4120 / 1e6, "open_ms": statistics.median(samples), "checkpoint_ms": checkpoint_ms,
+                     "open_after_checkpoint_ms": after, "rows": next_id - 1, "found": count[0][0]})
+        print(rows[-1], flush=True)
+    return rows
