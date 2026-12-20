@@ -26,3 +26,22 @@ def test_aggregates_over_nothing(db):
     db.execute("CREATE TABLE t (id INTEGER PRIMARY KEY, v INTEGER)")
     assert db.rows("SELECT COUNT(*), SUM(v), MAX(v) FROM t") == [[0, None, None]]
     assert db.rows("SELECT v, COUNT(*) FROM t GROUP BY v") == []
+
+
+def test_group_order_limit_distinct(shop):
+    rows = shop.rows("SELECT status, COUNT(*) AS n, SUM(total) FROM orders GROUP BY status ORDER BY n DESC")
+    assert [r[:2] for r in rows] == [["paid", 1800], ["open", 200]]
+    assert shop.rows("SELECT DISTINCT city FROM customers ORDER BY city") == [["Lima"], ["Lyon"], ["Oslo"], ["Pune"]]
+    assert shop.rows("SELECT id FROM orders ORDER BY total DESC, id LIMIT 3") == [[96], [193], [290]]
+    assert shop.rows("SELECT id, total * 2 AS double FROM orders WHERE id <= 2 ORDER BY 2 DESC") == [[2, 2.0], [1, 1.0]]
+
+
+def test_joins_give_the_same_rows_whatever_the_plan(shop):
+    sql = "SELECT c.city, COUNT(*), SUM(o.total) FROM orders o JOIN customers c ON o.customer = c.id WHERE o.status = 'open' GROUP BY c.city ORDER BY 1"
+    expected = shop.rows(sql)
+    assert sum(row[1] for row in expected) == 200
+    for setting in ("SET join = hash", "SET join = index", "SET plan = scan", "SET plan = index"):
+        shop.execute(setting)
+        assert shop.rows(sql) == expected, setting
+    three = "SELECT COUNT(*) FROM customers a JOIN orders o ON o.customer = a.id JOIN customers b ON b.id = o.customer WHERE a.city = 'Oslo'"
+    assert shop.rows(three) == [[500]]
