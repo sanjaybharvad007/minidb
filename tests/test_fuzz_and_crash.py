@@ -41,3 +41,10 @@ def test_crash_at_every_operation(path, plan):
         assert result["violation"] is None, (point, result)
         died += result["died"]
     assert died == total, "every crash point must actually kill the engine"
+
+
+def test_crashing_twice(path, plan):
+    total = crash.count_operations(path, plan, checkpoint_every=8)
+    for i, (first, second) in enumerate([(total // 5, total // 2), (total // 2, 3), (total - 4, total // 3), (7, 9), (total // 3, total // 3)]):
+        result = crash.crash_run(path, plan, first, seed=i, checkpoint_every=8, second_crash_at=second)
+        assert result["violation"] is None, (first, second, result)
