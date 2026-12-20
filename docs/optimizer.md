@@ -45,3 +45,20 @@ For `a JOIN b ON a.x = b.y`, with `left` the estimated rows arriving from the ta
 | index join through an index on `y` | left × (2 + matches per value × `lookup_cost`) |
 
 Without an equality the join is a nested loop.
+
+## What EXPLAIN shows
+
+```
+> EXPLAIN SELECT * FROM orders o JOIN customers c ON o.customer = c.id WHERE o.id < 5
+SEARCH orders BY PRIMARY KEY (id < 5) (~4 rows)
+INDEX JOIN: for each row, SEARCH customers BY PRIMARY KEY (id = ?) (cost 120, hash join 402)
+```
+
+## Known weaknesses
+
+- Join order is whatever the query says.
+- Conditions on two columns of one table are assumed independent.
+- A histogram of 16 buckets cannot see a spike narrower than a sixteenth of the rows unless the spike
+  is wide enough to repeat a boundary.
+- One wrong choice remains in the measurements even after calibration: a range matching 3% of the
+  table goes through the index and takes twice as long as a scan.
