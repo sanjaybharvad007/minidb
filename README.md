@@ -269,3 +269,55 @@ comparison of engines.
 The page cache made no measurable difference to lookups: with 16 pages of cache 41% of page reads
 missed, with 4,096 pages 13%, and a lookup took 57 to 61 µs in both, because a miss is served from the
 operating system's cache.
+
+## What did not work
+
+- **A lookup cost of 4.** A guess, eight times too low (finding 4).
+- **Minimum and maximum as the only statistics.** Estimates off by a factor of 1,000 on skewed data
+  (finding 5).
+- **A crash model with only short torn writes.** It could not see a missing checksum (finding 3).
+- **A planted bug that could not be observed.** The first join defect made a hash join match NULL with
+  NULL. No test noticed in 40 workloads, correctly: the join condition is evaluated again after the
+  join and rejects those rows. The redundancy hides the bug. It was replaced by one that shows.
+- **The fuzzer's own comparison.** Unordered results were sorted by a rounded key before comparing; two
+  nearly equal reals tied and came out in different orders. Eight of 2,000 workloads "failed" for that
+  reason alone. Sorting by exact values fixed it; all eight pass.
+- **The crash test's own client.** After a crash it resumed with the transfer after the one it had been
+  sending, without asking whether that one had been committed, and reported lost transfers that were
+  never lost. It now reads the ledger first, as a real client would have to.
+- **Half-splits everywhere** (finding 7).
+
+## Limitations
+
+- **One connection, one writer.** No concurrency, no locks, no isolation levels.
+- **Rows are limited to about 1,000 bytes**; there are no overflow pages.
+- **Deleted space is not reused.** Nodes are not merged, pages are not freed, there is no vacuum.
+- **The SQL subset is small:** inner joins only, no subqueries, no `HAVING`, no `LEFT JOIN`, no `DROP`,
+  no `ALTER`. Every table needs an integer primary key.
+- **Join order is not optimised**; tables are joined as written.
+- **Results are materialised in memory** between execution steps.
+- **Uncommitted changes must fit in memory**, since they are never written before commit.
+- **The crash model loses writes from the end only.** A disk that drops an earlier write and keeps a
+  later one, or corrupts data that was already synced, is not simulated.
+- **Agreement with SQLite was tested inside the generator's range:** typed values, no integer overflow,
+  reals that are multiples of 1/4. Outside it the two differ by design in places (minidb enforces
+  column types; SQLite does not).
+- **Timings are from a shared two-core machine**, medians of five; `fsync` there is fast.
+
+## What was not run
+
+- GitHub Actions.
+- Anything on macOS, Windows or ARM. The file layer uses Unix positional reads and writes.
+- A real power cut. Crashes are simulated inside the engine's file layer, plus `kill -9` in one test.
+- Other reference databases. Only SQLite, in the version that ships with Python 3.13.
+
+## Reproducing the results
+
+```bash
+make build
+make results      # about 12 minutes
+```
+
+Or one script at a time from `experiments/`: `exp_fuzz.py` (finding 1), `exp_crash.py` (2, 3),
+`exp_planner.py` (4, 5, 6), `exp_storage.py` (7 to 10), `make_figures.py`. Each writes a JSON file in
+`results/`. The fuzz and crash experiments are seeded and repeat exactly; timings will differ.
