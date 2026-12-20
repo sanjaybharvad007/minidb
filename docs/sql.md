@@ -41,3 +41,25 @@ division by zero is NULL, integer overflow is an error.
 
 For grouping and `DISTINCT`, values that compare equal are one value: `2` and `2.0`, and `0.0` and
 `-0.0`. The second pair was a bug the differential tests found (README, finding 1).
+
+## How a SELECT runs
+
+1. Names are bound to positions in the joined row; `ON` and `WHERE` conditions are split at `AND` into
+   one list.
+2. Each condition is attached to the earliest point at which all the tables it mentions are available.
+3. Each table gets an access path (docs/optimizer.md); tables are joined in the order written.
+4. Grouping and aggregates, then projection, `DISTINCT`, `ORDER BY`, `LIMIT`.
+
+Rows are materialised between steps. That keeps the executor short and limits a result to what fits in
+memory.
+
+## The command-line protocol
+
+`minidb file` reads one statement per line and answers each with one line of JSON:
+
+```json
+{"ok":true,"columns":["id","name"],"rows":[[1,"ada"]],"changed":0}
+{"ok":false,"error":"no such table: t"}
+```
+
+The answer to a statement that changes data is written after the change is durable.
