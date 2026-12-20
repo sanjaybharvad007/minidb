@@ -39,3 +39,40 @@ def crash_defects():
     ax.set_xlabel("crash points at which recovery broke a property, %")
     title(ax, "Crash at every write, four seeds each: what each planted defect costs")
     finish(fig, "crash_defects.png")
+
+
+def access_path():
+    rows = load("planner")["uniform"]
+    fig, ax = plt.subplots(figsize=(6.4, 3.8))
+    xs = [100 * r["fraction"] for r in rows]
+    ax.plot(xs, [r["scan_ms"] for r in rows], color=BLUE, lw=2, marker="o", ms=6)
+    ax.plot(xs, [r["index_ms"] for r in rows], color=ORANGE, lw=2, marker="o", ms=6)
+    ax.text(xs[0], rows[0]["scan_ms"] * 1.5, "full scan", color=BLUE, ha="left")
+    ax.text(0.2, 1.7, "through the index", color=ORANGE, ha="left")
+    for x, label, y in ((25, "first guess\nswitches at 25%", 1.0), (3.33, "measured cost\nswitches at 3.3%", 0.42)):
+        ax.axvline(x, color=MUTED, lw=1, ls="--")
+        ax.text(x * 0.93, y, label, color=MUTED, fontsize=8.5, ha="right", va="bottom")
+    ax.set_xscale("log")
+    ax.set_yscale("log")
+    ax.set_ylim(0.3, 6000)
+    ax.set_xlabel("rows matched by the range condition, % of 200,000")
+    ax.set_ylabel("query time, ms")
+    title(ax, "One query, two plans: where the index stops paying")
+    finish(fig, "access_path.png")
+
+
+def skew():
+    rows = load("planner")["skewed"]
+    fig, ax = plt.subplots(figsize=(6.6, 3.7))
+    xs = [100 * r["fraction"] for r in rows]
+    for name, color, label in (("first guess", ORANGE, "first guess"), ("measured lookup cost", YELLOW, "measured lookup cost"),
+                               ("measured lookup cost and histograms", BLUE, "measured cost and histograms")):
+        ax.plot(xs, [r["planner"][name]["regret"] for r in rows], color=color, lw=2, marker="o", ms=6, label=label)
+    ax.set_yscale("log")
+    ax.set_ylim(0.7, 60)
+    ax.set_yticks([1, 3, 10, 30], ["1", "3", "10", "30"])
+    ax.set_xlabel("rows actually matched, % of 200,000 (skewed column)")
+    ax.set_ylabel("time of the chosen plan / time of the better plan")
+    ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.2), ncol=3, fontsize=9, columnspacing=1.2)
+    title(ax, "Skewed data: how much slower than the better plan")
+    finish(fig, "skew.png")
