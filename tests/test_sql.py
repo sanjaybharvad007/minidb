@@ -55,3 +55,20 @@ def test_update_and_delete_keep_indexes_right(shop):
     shop.execute("SET plan = scan")
     assert shop.rows("SELECT COUNT(*) FROM orders") == [[1940]]
     assert any("orders_customer: 1940 entries" in line for line in shop.check())
+
+
+def test_transactions(db):
+    db.execute("CREATE TABLE t (id INTEGER PRIMARY KEY, v INTEGER)")
+    db.execute("BEGIN")
+    db.execute("INSERT INTO t VALUES (1, 1), (2, 2)")
+    db.execute("CREATE TABLE gone (id INTEGER PRIMARY KEY)")
+    db.execute("ROLLBACK")
+    assert db.rows("SELECT COUNT(*) FROM t") == [[0]]
+    with pytest.raises(SqlError, match="no such table: gone"):
+        db.execute("SELECT * FROM gone")
+    db.execute("BEGIN")
+    db.execute("INSERT INTO t VALUES (1, 1)")
+    db.execute("COMMIT")
+    assert db.rows("SELECT * FROM t") == [[1, 1]]
+    with pytest.raises(SqlError, match="no transaction is active"):
+        db.execute("COMMIT")
