@@ -222,3 +222,50 @@ Joining orders to 20,000 customers on the customers' primary key. With 10 orders
 0.26 ms and the hash join 9.1 ms, because the hash join reads all customers first. With 200,000 orders
 the hash join takes 163 ms and the index join 5.8 s. The planner picks correctly at seven of eight
 sizes; at 1,000 outer rows it still chooses the index join and is 1.7 times slower.
+
+### 7. Half-splits leave ascending inserts with pages half empty
+
+![Page fill](results/figures/fill.png)
+
+Loading 100,000 rows in key order with ordinary half-splits leaves pages 49% full: once a page has
+split, nothing is ever inserted into its left half again. Splitting unevenly when the overflow is at
+the right edge of the tree brings that to 100%, halves the file (19.6 MB to 9.6 MB) and makes loading
+41% faster (43,600 to 61,600 rows/s). Random insertion order gives 70% either way, the known result
+for B-trees of about ln 2.
+
+### 8. A commit costs one page per row unless rows share a transaction
+
+![Commit cost](results/figures/commits.png)
+
+At one row per transaction every insert writes a whole 4 KB page to the log: 6,400 rows/s. At 1,000
+rows per transaction the same pages are written once for many rows (0.015 log pages per row) and the
+rate is 140,000 rows/s, 22 times higher.
+
+Turning off the sync at commit raises the single-row rate from 6,400 to 18,400 per second. That
+difference is small because a sync on this machine takes about 0.1 ms; on a disk that really waits for
+the platter or the flash, it would dominate.
+
+### 9. Recovery time is proportional to the log
+
+![Recovery](results/figures/recovery.png)
+
+Opening a database with an 82 MB log takes 107 ms, against 2 ms after a checkpoint: recovery reads and
+checksums every frame. This is the argument for checkpointing regularly, and the default is every
+1,000 frames (4 MB).
+
+### 10. Against SQLite: half the speed on a scan, nowhere near on the rest
+
+| 100,000 rows | SQLite | minidb | |
+|---|---|---|---|
+| load in one transaction | 0.047 s | 1.59 s | 34 times slower |
+| scan, filter, group by | 11.7 ms | 23.5 ms | 2.0 times slower |
+| one lookup by primary key | 5.5 µs | 57.5 µs | 10 times slower |
+
+Same answer on the query. The comparison is not like for like: SQLite runs inside the Python process
+with bound parameters, while minidb is a separate process that receives SQL text through a pipe and
+answers in JSON. The load and lookup rows mostly measure that. The scan row is the closest to a
+comparison of engines.
+
+The page cache made no measurable difference to lookups: with 16 pages of cache 41% of page reads
+missed, with 4,096 pages 13%, and a lookup took 57 to 61 µs in both, because a miss is served from the
+operating system's cache.
