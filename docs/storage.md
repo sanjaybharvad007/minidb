@@ -68,3 +68,29 @@ stops at the first frame that fails, and everything after the last commit is cut
 
 There is no undo phase, because nothing uncommitted was ever written to the database file, and no
 redo into the database file either: the log simply stays in use until the next checkpoint.
+
+## The crash model
+
+With `DB_CRASH_AT=n` the engine dies at its n-th write, sync or truncate. Before it dies:
+
+1. For each file, a random-length suffix of the writes made since that file's last sync is undone.
+   Synced data always survives.
+2. If the fatal operation is a write, a random prefix of it is applied. Half the time the file also
+   gets its full new length, with zeros where the data never arrived.
+
+This is a *prefix* model: writes are lost from the end. A real disk can also lose an earlier write and
+keep a later one; that is not simulated. Point 2's zero-filled tail matters more than it looks: without
+it, a missing checksum cannot be detected at all (README, finding 3).
+
+## Planted defects
+
+`DB_DEFECT` switches on one deliberate mistake, so that the tests can be tested:
+
+| Name | Mistake |
+|---|---|
+| `no-wal-sync` | commit answers before the log is synced |
+| `no-db-sync` | a checkpoint truncates the log without syncing the database file first |
+| `truncate-first` | a checkpoint truncates the log, then copies the pages |
+| `commit-first` | the commit frame is written first, the other pages after it |
+| `no-checksum` | recovery accepts frames without verifying checksums |
+| `join-first`, `stale-index`, `and-null`, `between-exclusive` | mistakes in the SQL layer, see docs/testing.md |
