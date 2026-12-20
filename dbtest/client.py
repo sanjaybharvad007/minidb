@@ -24,3 +24,32 @@ class Engine:
     `crash_at=n` makes the process die at its n-th write, sync or truncate, leaving the files as a power
     cut could have (see engine/src/vfs.rs); `defect` switches on one of the planted mistakes.
     """
+
+    def __init__(self, path: str | Path, cache_pages: int = 2000, crash_at: int | None = None, crash_seed: int = 1,
+                 defect: str | None = None, sync: bool = True, env: dict | None = None):
+        env = {**os.environ, **(env or {})}
+        for name in ("DB_CRASH_AT", "DB_CRASH_SEED", "DB_DEFECT", "DB_SYNC"):
+            env.pop(name, None)
+        if crash_at is not None:
+            env["DB_CRASH_AT"] = str(crash_at)
+            env["DB_CRASH_SEED"] = str(crash_seed)
+        if defect:
+            env["DB_DEFECT"] = defect
+        if not sync:
+            env["DB_SYNC"] = "off"
+        self.path = Path(path)
+        self.process = subprocess.Popen([str(BINARY), str(path), "--cache", str(cache_pages)], stdin=subprocess.PIPE,
+                                        stdout=subprocess.PIPE, env=env, text=True, bufsize=1)
+
+    def send(self, line: str) -> dict:
+        """One statement, one answer as a dict. Raises EngineDied if the process is gone."""
+        try:
+            self.process.stdin.write(line.replace("\n", " ") + "\n")
+            self.process.stdin.flush()
+            answer = self.process.stdout.readline()
+        except (BrokenPipeError, OSError):
+            answer = ""
+        if not answer:
+            self.process.wait()
+            raise EngineDied(f"exit status {self.process.returncode}")
+        return json.loads(answer)
