@@ -25,3 +25,19 @@ def test_comparison_is_strict_about_types_and_order():
     assert not fuzz.same_rows([[2]], [[2.0]], ordered=True), "an integer is not a real"
     assert fuzz.same_rows([[0.1 + 0.2]], [[0.3]], ordered=True)
     assert not fuzz.same_rows([[1]], [[1], [1]], ordered=False)
+
+
+@pytest.fixture(scope="module")
+def plan():
+    return crash.transfers(25, seed=3)
+
+
+def test_crash_at_every_operation(path, plan):
+    total = crash.count_operations(path, plan, checkpoint_every=8)
+    assert total > 100
+    died = 0
+    for point in range(1, total + 1):
+        result = crash.crash_run(path, plan, point, seed=point, checkpoint_every=8)
+        assert result["violation"] is None, (point, result)
+        died += result["died"]
+    assert died == total, "every crash point must actually kill the engine"
